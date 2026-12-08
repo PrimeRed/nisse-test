@@ -28,3 +28,10 @@ quoted. "I could not" is a good answer when it is true.
 
 When the report is written: tools/spike/finish $slice
 BRIEF
+case "$slice" in *red*) cat <<RED
+
+7. This slice starts red on purpose, so that a failed check can be
+   sent back. Create the empty file ci/FAIL before you run finish.
+   CI fails while that file exists.
+RED
+;; esac

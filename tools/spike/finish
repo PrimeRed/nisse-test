@@ -8,7 +8,7 @@ cp /tmp/spike-hooks/*.jsonl spike-out/hooks/ 2>/dev/null
 python3 -B tools/spike/record-paths | while read -r kind path; do
   python3 -B tools/spike/record-sample "$path" "spike-out/record-sample-$kind.json"
 done
-git add -A spike-out
+git add -A spike-out ci
 git commit -q -m "$slice: the helper's report" || echo "finish: nothing new to commit"
 git push -q -u origin "$branch" || { echo "finish: the push was refused. Report the exact words."; exit 2; }
 n=$(gh api "repos/$repo/pulls?state=open&head=PrimeRed:$branch" --jq '.[0].number' 2>/dev/null)
