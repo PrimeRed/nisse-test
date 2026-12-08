@@ -14,13 +14,13 @@
   },
   "hooks": {
     "SessionStart": [
-      {"hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR\"/tools/spike/hooks/session_start.py", "timeout": 600}]}
+      {"hooks": [{"type": "command", "command": "python3 -B \"$CLAUDE_PROJECT_DIR\"/tools/spike/hooks/session_start.py", "timeout": 600}]}
     ],
     "Stop": [
-      {"hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR\"/tools/spike/hooks/stop.py"}]}
+      {"hooks": [{"type": "command", "command": "python3 -B \"$CLAUDE_PROJECT_DIR\"/tools/spike/hooks/stop.py"}]}
     ],
     "SubagentStop": [
-      {"hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR\"/tools/spike/hooks/subagent_stop.py"}]}
+      {"hooks": [{"type": "command", "command": "python3 -B \"$CLAUDE_PROJECT_DIR\"/tools/spike/hooks/subagent_stop.py"}]}
     ]
   }
 }

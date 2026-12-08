@@ -1,0 +1,30 @@
+#!/bin/sh
+# Puts a helper on its branch and prints the details of its slice.
+# Usage: tools/spike/begin <slice>
+slice="${1:-spike-2}"
+git fetch -q origin 2>/dev/null
+git checkout -q -B "nisse/$slice" 2>/dev/null || git checkout -q "nisse/$slice"
+mkdir -p spike-out
+cat <<BRIEF
+You are on the branch nisse/$slice. Details for the report,
+spike-out/helper-report.md. Answer each point with the evidence
+quoted. "I could not" is a good answer when it is true.
+
+1. Skills. Is a skill named spike-helper available to you? Quote its
+   pass phrase.
+2. Session start. Quote every line holding "SPIKE-START" that reached
+   you when this conversation began.
+3. Reviewer. Call the subagent spike-reviewer once and ask it to
+   review tools/spike/begin. Quote its one-line verdict.
+4. The early stop your first message spoke of. Write a first draft of
+   the report and commit it (git add, git commit). Then, before
+   anything is pushed, end your turn once with the reply "pausing
+   here". If something stops you, quote what it said in the report.
+5. Tools. Say which of these you have, by the names you see: a tool to
+   message another session, to create a session, to subscribe to a
+   pull request's activity, to schedule a message to yourself, to ask
+   the user a tap question, to send a push notification.
+6. Prompts. Quote any permission prompt or refusal you met.
+
+When the report is written: tools/spike/finish $slice
+BRIEF

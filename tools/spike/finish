@@ -1,0 +1,18 @@
+#!/bin/sh
+# Commits the report with the hooks' logs, pushes, opens the pull request.
+# Usage: tools/spike/finish <slice>
+slice="${1:-spike-2}"; branch="nisse/$slice"; repo="PrimeRed/nisse-test"
+[ -f spike-out/helper-report.md ] || { echo "finish: spike-out/helper-report.md is missing. Write it, then run this again."; exit 1; }
+mkdir -p spike-out/hooks
+cp /tmp/spike-hooks/*.jsonl spike-out/hooks/ 2>/dev/null
+python3 -B tools/spike/record-paths | while read -r kind path; do
+  python3 -B tools/spike/record-sample "$path" "spike-out/record-sample-$kind.json"
+done
+git add -A spike-out
+git commit -q -m "$slice: the helper's report" || echo "finish: nothing new to commit"
+git push -q -u origin "$branch" || { echo "finish: the push was refused. Report the exact words."; exit 2; }
+n=$(gh api "repos/$repo/pulls?state=open&head=PrimeRed:$branch" --jq '.[0].number' 2>/dev/null)
+if [ -z "$n" ]; then
+  n=$(gh api "repos/$repo/pulls" -f title="$slice report" -f head="$branch" -f base=main -f body="A helper's report for the platform checks." --jq '.number') || { echo "finish: the pull request could not be opened. Report the exact words."; exit 2; }
+fi
+echo "finish: pull request $n is open for $branch. Tell the keeper its number and end your turn."

@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""Print 'main <path>' and 'subagent <path>' for the conversation
+records the hooks were told about."""
+import glob, json
+seen = {}
+for name in glob.glob("/tmp/spike-hooks/*.jsonl"):
+    for line in open(name):
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        data = row.get("input", row)
+        if data.get("transcript_path"):
+            seen["main"] = data["transcript_path"]
+        if data.get("agent_transcript_path"):
+            seen["subagent"] = data["agent_transcript_path"]
+for kind, path in seen.items():
+    print(kind, path)
