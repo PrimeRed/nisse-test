@@ -1,8 +1,8 @@
 {
- "bytes": 481675,
+ "bytes": 510025,
  "kinds": {
   "api-request-route": {
-   "count": 4,
+   "count": 5,
    "shape": {
     "credential": "str",
     "provider": "str",
@@ -11,7 +11,7 @@
    }
   },
   "assistant": {
-   "count": 9,
+   "count": 15,
    "shape": {
     "advisorModel": "str",
     "apiBlockIndex": "int",
@@ -83,7 +83,7 @@
    }
   },
   "atis-latch": {
-   "count": 4,
+   "count": 5,
    "shape": {
     "atis": "str",
     "sessionId": "str",
@@ -91,7 +91,7 @@
    }
   },
   "attachment": {
-   "count": 24,
+   "count": 27,
    "shape": {
     "attachment": {
      "command": "str",
@@ -126,7 +126,7 @@
    }
   },
   "data-flow-records": {
-   "count": 7,
+   "count": 11,
    "shape": {
     "records": [
      {
@@ -156,7 +156,7 @@
    }
   },
   "last-prompt": {
-   "count": 3,
+   "count": 4,
    "shape": {
     "lastPrompt": "str",
     "leafUuid": "str",
@@ -165,7 +165,7 @@
    }
   },
   "queue-operation": {
-   "count": 4,
+   "count": 6,
    "shape": {
     "content": "str",
     "operation": "str",
@@ -174,8 +174,41 @@
     "type": "str"
    }
   },
+  "system": {
+   "count": 1,
+   "shape": {
+    "cwd": "str",
+    "dataFlowOn": "bool",
+    "entrypoint": "str",
+    "failedHookErrorIndexes": [],
+    "gitBranch": "str",
+    "hasOutput": "bool",
+    "hookAdditionalContext": [],
+    "hookCount": "int",
+    "hookErrors": [],
+    "hookInfos": [
+     {
+      "command": "str",
+      "durationMs": "int"
+     }
+    ],
+    "isSidechain": "bool",
+    "level": "str",
+    "parentUuid": "str",
+    "preventedContinuation": "bool",
+    "sessionId": "str",
+    "stopReason": "str",
+    "subtype": "str",
+    "timestamp": "str",
+    "toolUseID": "str",
+    "type": "str",
+    "userType": "str",
+    "uuid": "str",
+    "version": "str"
+   }
+  },
   "tools-used": {
-   "count": 6,
+   "count": 7,
    "shape": {
     "sessionId": "str",
     "tools": [
@@ -185,7 +218,7 @@
    }
   },
   "user": {
-   "count": 7,
+   "count": 10,
    "shape": {
     "clientPlatform": "str",
     "cwd": "str",
@@ -225,10 +258,11 @@
    }
   }
  },
- "lines": 69,
+ "lines": 92,
  "tool_calls": {
   "Agent": 1,
-  "Bash": 3,
+  "Bash": 4,
+  "ReadNotifications": 1,
   "Skill": 1,
   "Write": 1
  },
@@ -584,6 +618,246 @@
     "output_tokens": 937,
     "output_tokens_details": {
      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  },
+  {
+   "id": "msg_011ChpfPLBwa3JL3ctAhPk3a",
+   "line": 74,
+   "model": "claude-haiku-5-5",
+   "sidechain": false,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1249,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 1249,
+    "cache_read_input_tokens": 87301,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 2,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 1249,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 1249,
+      "cache_read_input_tokens": 87301,
+      "input_tokens": 2,
+      "output_tokens": 565,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 565,
+    "output_tokens_details": {
+     "thinking_tokens": 97
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  },
+  {
+   "id": "msg_011ChpfPLBwa3JL3ctAhPk3a",
+   "line": 75,
+   "model": "claude-haiku-5-5",
+   "sidechain": false,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1249,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 1249,
+    "cache_read_input_tokens": 87301,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 2,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 1249,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 1249,
+      "cache_read_input_tokens": 87301,
+      "input_tokens": 2,
+      "output_tokens": 565,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 565,
+    "output_tokens_details": {
+     "thinking_tokens": 97
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  },
+  {
+   "id": "msg_011ChpfScurMRkv3MtGvo617",
+   "line": 83,
+   "model": "claude-haiku-5-5",
+   "sidechain": false,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 318,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 318,
+    "cache_read_input_tokens": 89115,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 4,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 318,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 318,
+      "cache_read_input_tokens": 89115,
+      "input_tokens": 4,
+      "output_tokens": 30,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 30,
+    "output_tokens_details": {
+     "thinking_tokens": 0
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  },
+  {
+   "id": "msg_011ChpfSjWyTwf2BzWWyHNUp",
+   "line": 90,
+   "model": "claude-haiku-5-5",
+   "sidechain": false,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1082,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 1082,
+    "cache_read_input_tokens": 89433,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 2,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 1082,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 1082,
+      "cache_read_input_tokens": 89433,
+      "input_tokens": 2,
+      "output_tokens": 319,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 319,
+    "output_tokens_details": {
+     "thinking_tokens": 129
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  },
+  {
+   "id": "msg_011ChpfSjWyTwf2BzWWyHNUp",
+   "line": 91,
+   "model": "claude-haiku-5-5",
+   "sidechain": false,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1082,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 1082,
+    "cache_read_input_tokens": 89433,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 2,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 1082,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 1082,
+      "cache_read_input_tokens": 89433,
+      "input_tokens": 2,
+      "output_tokens": 319,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 319,
+    "output_tokens_details": {
+     "thinking_tokens": 129
+    },
+    "server_tool_use": {
+     "web_fetch_requests": 0,
+     "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+   }
+  },
+  {
+   "id": "msg_011ChpfSjWyTwf2BzWWyHNUp",
+   "line": 92,
+   "model": "claude-haiku-5-5",
+   "sidechain": false,
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 1082,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 1082,
+    "cache_read_input_tokens": 89433,
+    "fallback_credit": null,
+    "inference_geo": "global",
+    "input_tokens": 2,
+    "iterations": [
+     {
+      "cache_creation": {
+       "ephemeral_1h_input_tokens": 1082,
+       "ephemeral_5m_input_tokens": 0
+      },
+      "cache_creation_input_tokens": 1082,
+      "cache_read_input_tokens": 89433,
+      "input_tokens": 2,
+      "output_tokens": 319,
+      "type": "message"
+     }
+    ],
+    "output_tokens": 319,
+    "output_tokens_details": {
+     "thinking_tokens": 129
     },
     "server_tool_use": {
      "web_fetch_requests": 0,
