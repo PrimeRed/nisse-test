@@ -1,0 +1,14 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  nisse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: nisse check
+        run: sh tools/spike/ci-check
+      - name: nisse done-checks
+        run: echo "done-checks ok"

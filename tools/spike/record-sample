@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Write the shape of a conversation record, with no text from it:
+the keys of each kind of line, token counts, and tool names."""
+import json, sys, os
+
+path = sys.argv[1]
+out = sys.argv[2] if len(sys.argv) > 2 else "spike-out/record-sample.json"
+
+
+def shape(v, depth=0):
+    if isinstance(v, dict):
+        if depth > 3:
+            return "{...}"
+        return {k: shape(x, depth + 1) for k, x in sorted(v.items())}
+    if isinstance(v, list):
+        return [shape(v[0], depth + 1)] if v else []
+    return type(v).__name__
+
+
+kinds, usage, tools, n = {}, [], {}, 0
+with open(path) as f:
+    for line in f:
+        n += 1
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        kind = str(row.get("type"))
+        if kind not in kinds:
+            kinds[kind] = {"count": 0, "shape": shape(row)}
+        kinds[kind]["count"] += 1
+        msg = row.get("message") if isinstance(row.get("message"), dict) else {}
+        if msg.get("usage"):
+            usage.append({"line": n, "sidechain": row.get("isSidechain"),
+                          "model": msg.get("model"), "id": msg.get("id"),
+                          "usage": msg["usage"]})
+        content = msg.get("content")
+        if isinstance(content, list):
+            for part in content:
+                if isinstance(part, dict) and part.get("type") == "tool_use":
+                    tools[part.get("name")] = tools.get(part.get("name"), 0) + 1
+os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+with open(out, "w") as f:
+    json.dump({"lines": n, "bytes": os.path.getsize(path), "kinds": kinds,
+               "tool_calls": tools, "usage_rows": usage}, f, indent=1, sort_keys=True)
+print("wrote %s: %d lines, %d usage rows" % (out, n, len(usage)))
