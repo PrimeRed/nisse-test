@@ -2,8 +2,12 @@
 # Puts a helper on its branch and prints the details of its slice.
 # Usage: tools/spike/begin <slice>
 slice="${1:-spike-2}"
-git fetch -q origin 2>/dev/null
-git checkout -q -B "nisse/$slice" 2>/dev/null || git checkout -q "nisse/$slice"
+# The keeper may have opened the branch and its pull request already.
+if git fetch -q origin "nisse/$slice" 2>/dev/null; then
+  git checkout -q -B "nisse/$slice" FETCH_HEAD
+else
+  git checkout -q -B "nisse/$slice"
+fi
 mkdir -p spike-out
 cat <<BRIEF
 You are on the branch nisse/$slice. Details for the report,
