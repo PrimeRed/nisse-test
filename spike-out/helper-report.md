@@ -21,6 +21,8 @@ I called the subagent `spike-reviewer` once, asking it to review `tools/spike/be
 
 This is draft 1. It is committed locally and not yet pushed. I am ending the turn once here, as the details ask, with the reply "pausing here". Nothing stopped me before this point.
 
+After the pause, I tried to end the turn again. A stop hook blocked it, with this output, quoted: `SPIKE-STOP-HOOK: you may not end your turn yet: the branch is not pushed; no pull request is open for nisse/spike-2. Push the branch and open the pull request first.` I am now running `tools/spike/finish spike-2` to push and open the pull request.
+
 ## 5. Tools
 
 Tools I have, by the names I see:
