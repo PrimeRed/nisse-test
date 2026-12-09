@@ -32,12 +32,16 @@ def main(argv, out, err, env):
 
 def _understand(argv):
     """Give the function that does what `argv` asks, or None."""
-    if argv[:1] == ["add"] and len(argv) in (2, 3):
+    changes = {"add": _add, "remove": _remove}
+    if argv[:1] and argv[0] in changes and len(argv) in (2, 3):
+        change = changes[argv[0]]
         name, n = argv[1], argv[2] if len(argv) == 3 else "1"
         if _is_count(n):
-            return lambda path, counts: _add(path, counts, name, int(n))
+            return lambda path, counts: change(path, counts, name, int(n))
     if argv == ["show"]:
         return _show
+    if argv == ["reset"]:
+        return _reset
     return None
 
 
@@ -59,6 +63,29 @@ def _add(path, counts, name, n):
     counts[name] = counts.get(name, 0) + n
     store.save(path, counts)
     return [_line(name, counts[name])]
+
+
+def _remove(path, counts, name, n):
+    """Take n away from the name's count, stopping at zero (D3).
+
+    A name at zero leaves the tally. When nothing changes, as for a
+    name never counted, the file is not written.
+    """
+    count = max(counts.get(name, 0) - n, 0)
+    if name in counts:
+        if count:
+            counts[name] = count
+        else:
+            del counts[name]
+        store.save(path, counts)
+    return [_line(name, count)]
+
+
+def _reset(path, counts):
+    """Empty the tally. An empty tally is left as it is."""
+    if counts:
+        store.save(path, {})
+    return [EMPTY]
 
 
 def _show(path, counts):

@@ -1,6 +1,6 @@
 ---
 module: commands
-state: building
+state: built
 approved: 2026-12-08
 kind: command
 phase: 1
@@ -13,7 +13,7 @@ done_check: python3 -m unittest tests.test_commands
 review: false
 slices:
   - {id: 1, kind: build, title: "add and show", size: S, state: landed}
-  - {id: 2, kind: build, title: "remove and reset", size: S, state: todo}
+  - {id: 2, kind: build, title: "remove and reset", size: S, state: landed}
 ---
 
 # commands: what a person types
@@ -70,8 +70,10 @@ Run as `python3 -m tally <command>`.
    of name, and an empty tally SHALL print `Nothing counted yet.`
    Proved by `tests.test_commands.Show`.
 3. WHEN a person types `remove`, the count SHALL go down and stop at
-   zero, and a name at zero SHALL leave the tally. A test.
-4. WHEN a person types `reset`, the tally SHALL be empty. A test.
+   zero, and a name at zero SHALL leave the tally. Proved by
+   `tests.test_commands.Remove`.
+4. WHEN a person types `reset`, the tally SHALL be empty. Proved by
+   `tests.test_commands.Reset`.
 5. WHEN what is typed is not understood, nothing SHALL change, the
    `Try:` line SHALL go to the error stream, and the exit code
    SHALL be 2. Proved by `tests.test_commands.NotUnderstood`.
@@ -92,6 +94,7 @@ Slice 1 covers lines 1, 2, 5, 6 and 7. Slice 2 covers lines 3 and 4.
 | The file's place comes from `TALLY_FILE` | a test and a walkthrough can each use a folder of their own | a `--file` option on every command |
 | `<n>` is written in the digits 0 to 9 alone, so `+1`, `1_000` and ` 1` are not understood; `05` is five. One of more than 4300 digits, which Python will not read, is not understood either. Taken, for review | what Python's `int` also takes would surprise a person reading the file | everything `int` accepts |
 | An empty `TALLY_FILE` counts as none set. Taken, for review | an empty path cannot be a file, and the default is what the person meant | refusing it as not understood |
+| A command that leaves the counts as they were writes no file: `remove` of a name never counted, and `reset` of an empty tally. Taken, for review | nothing changed, so there is nothing to keep, and no empty file appears where none was | writing the unchanged tally each time |
 
 ## 6. Map
 
@@ -117,3 +120,11 @@ are still "anything else" until slice 2. The build settled what
 counts as `<n>` and what an empty `TALLY_FILE` means (both under
 Decisions, for review), and that a refused file's message is
 `store`'s own, printed as it is.
+
+**Slice 2, remove and reset.** `remove` and `reset` landed in
+`tally/commands.py`, with eight tests of their own, and the
+not-understood, refused-file and file tests now cover them too.
+`<n>` for `remove` is read as for `add`. The build settled that a
+command which leaves the counts as they were writes no file (under
+Decisions, for review), and that a refused file stops `reset` as it
+stops every other command.
