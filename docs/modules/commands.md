@@ -10,7 +10,7 @@ files: [tally/commands.py, tally/__main__.py, tests/test_commands.py]
 sources: [docs/sources/first-plan.md#counting]
 connectors: []
 done_check: python3 -m unittest tests.test_commands
-review: false
+review: true
 slices:
   - {id: 1, kind: build, title: "add and show", size: S, state: landed}
   - {id: 2, kind: build, title: "remove and reset", size: S, state: landed}

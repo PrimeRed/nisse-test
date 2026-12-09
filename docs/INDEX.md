@@ -9,10 +9,10 @@ again.
 | Module | Kind | State | Phase | Depends on | Slices landed |
 |---|---|---|---|---|---|
 | [`store`](modules/store.md) | library | built | 1 |  | 1 of 1 |
-| [`commands`](modules/commands.md) | command | built | 1 | `store` | 2 of 2 |
+| [`commands`](modules/commands.md) | command | built, to be looked over | 1 | `store` | 2 of 2 |
 | [`first-count`](modules/first-count.md) | walkthrough | approved | 1 | `store`, `commands` | 0 of 1 |
-| [`history`](modules/history.md) | library | stub | 2 | `store`, `commands` | 0 of 3 |
-| [`look-back`](modules/look-back.md) | walkthrough | stub | 2 | `history` | 0 of 2 |
+| [`history`](modules/history.md) | library | designed | 2 | `store`, `commands` | 1 of 3 |
+| [`look-back`](modules/look-back.md) | walkthrough | stub, to be looked over | 2 | `history` | 0 of 2 |
 
 ## Now
 
@@ -20,7 +20,7 @@ again.
 
 ## Next
 
-`history` 1: the design of history (design, S), once that has landed.
+`look-back` 1: the design of the look back (design, S), once that has landed.
 
 ## Parked
 
