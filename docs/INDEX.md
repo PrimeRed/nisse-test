@@ -12,7 +12,7 @@ again.
 | [`commands`](modules/commands.md) | command | built, to be looked over | 1 | `store` | 2 of 2 |
 | [`first-count`](modules/first-count.md) | walkthrough | approved | 1 | `store`, `commands` | 0 of 1 |
 | [`history`](modules/history.md) | library | designed | 2 | `store`, `commands` | 1 of 3 |
-| [`look-back`](modules/look-back.md) | walkthrough | stub, to be looked over | 2 | `history` | 0 of 2 |
+| [`look-back`](modules/look-back.md) | walkthrough | designed | 2 | `history`, `commands` | 1 of 2 |
 
 ## Now
 
@@ -20,7 +20,7 @@ again.
 
 ## Next
 
-`look-back` 1: the design of the look back (design, S), once that has landed.
+Nothing more is ready after that.
 
 ## Parked
 
