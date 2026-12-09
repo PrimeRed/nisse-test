@@ -9,6 +9,15 @@ decision or a fix. Only open lines stay.
 - Sending the counts to a spreadsheet, and counting for more than
   one person: the owner's notes, under
   [Someday](sources/first-plan.md#someday). No module yet.
+- `commands` has no slice that calls `history`: recording each change
+  and a command to show one day, as [`history`](modules/history.md)
+  is designed. It must also settle whether a change is recorded before
+  or after the tally is saved, and what the person sees when the
+  record fails. No slice yet.
+- `history` still says `depends: [store, commands]`, though as
+  designed it calls neither and `commands` calls it; `commands` does
+  not yet name `history` among its own. To be put right with the
+  `commands` slice above.
 
 ## Defects
 

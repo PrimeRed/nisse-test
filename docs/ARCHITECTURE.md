@@ -6,7 +6,7 @@
 |---|---|---|
 | `tally/store.py` | reads and writes the tally file | the disk |
 | `tally/commands.py` | turns what a person types into a change and a printed line | `store` |
-| `tally/history.py` | remembers when each change happened (phase 2) | not designed yet |
+| `tally/history.py` | remembers when each change happened (phase 2) | the disk; `commands` calls it |
 
 `python3 -m tally` runs `tally/__main__.py`, which only hands
 `commands` what was typed, the streams to print on and the

@@ -1,6 +1,6 @@
 ---
 module: history
-state: stub
+state: designed
 kind: library
 phase: 2
 order: 1
@@ -11,7 +11,7 @@ connectors: []
 done_check: python3 -m unittest tests.test_history
 review: false
 slices:
-  - {id: 1, kind: design, title: "the design of history", size: S, state: todo}
+  - {id: 1, kind: design, title: "the design of history", size: S, state: landed}
   - {id: 2, kind: build, title: "remember each change with its time", size: S, state: todo}
   - {id: 3, kind: build, title: "show the changes of one day", size: S, state: todo}
 ---
@@ -20,55 +20,177 @@ slices:
 
 ## 1. Purpose
 
-Remember when each change happened, so that a person can see what
-they counted on a given day. In the owner's words: "At the end of
-the week I want to see what I counted on Tuesday."
+Remember when each change to a count happened, so that a person can
+see what they counted on a given day. In the owner's words: "At the
+end of the week I want to see what I counted on Tuesday."
 
-Not its purpose: charts, or totals over a week.
+Not its purpose: charts, totals over a week, or printing. It keeps
+the changes and gives back one day's; `commands` turns them into
+lines a person reads.
 
 ## 2. Behaviour
 
-Not designed yet. This section will say what the module does, as
-someone outside would see it: a state table for anything
-interactive, operations as input and output for a service or
-library.
+A change is one name, how much its count went up or down, and the
+moment it happened: the day and the time to the second, with the
+offset from UTC that the machine's clock had then. What counts as the
+amount, for a `remove` that stops at zero and for a `reset`, is open
+question 2. This design is written for its recommended answer; the
+other changes `Change` and the history's lines. A command that
+changes nothing records nothing.
+
+Where the changes live, and the form of their lines, is open
+question 1. This design is written for its recommended answer: a
+history file of their own, beside the tally file and found from the
+tally file's path, with the tally file as `store` keeps it (D2). A
+new change is added at the end, and what is there already is never
+rewritten, so the file holds every change in the order it happened.
+
+A line cut off halfway, as a write that stopped can leave, is a last
+line with no end of line that does not read as a change. It counts as
+never written. A last line with no end of line that does read as a
+change, as a person's own edit can leave, is kept whole, and the end
+of line is added before the next change.
+
+A day is a date on the calendar, as the clock that made each change
+read it: a change at 23:59 belongs to that day, one at 00:00 to the
+next.
+
+| Operation | Given | Gives |
+|---|---|---|
+| `record` | the tally's path and a change | the change, added at the end of the history file, which is made if there is none. A line cut off halfway is dropped first |
+| `record` | something that is not a change: a name that is not text, an amount that is zero or not a whole number, a time with no offset | `HistoryError`; the history file is left as it was |
+| `on_day` | the tally's path and a day | that day's changes, in the order they were recorded |
+| `on_day` | a day with no changes, or a tally with no history file | an empty list |
+| `on_day` | a history file that ends in a line cut off halfway | the changes before it, as if it were not there |
+| `on_day` | a history file with a whole line that is not a change | `HistoryError`, naming the file and the line's number |
 
 ## 3. Interface
 
-Not designed yet. This section will give its public surface in prose
-and signatures. It links to the source and does not copy it.
+To be in `tally/history.py`:
+
+- `Change(at, name, by)`: a named tuple. `at` is a `datetime` with
+  its offset, `name` is text, and `by` is a whole number other than
+  zero, above it for an add.
+- `record(tally_path, change) -> None`
+- `on_day(tally_path, day) -> list[Change]`, where `day` is a
+  `datetime.date`.
+- `HistoryError`, a `ValueError`.
+
+The caller gives the time of each change: `history` reads no clock.
+Turning what a person typed into a day is `commands`' work.
 
 ## 4. Acceptance
 
-Draft. The design makes each line observable and says how it is
-proved: a test, a trial, or by hand.
+Lines 1, 4 and 5 hold `history`'s part of the owner's three. The
+rest of them, that every command which changes a count records it and
+that a day is printed and an empty one said plainly, is `commands`'
+work and has no acceptance line or slice yet: the line about it in
+[`../QUEUE.md`](../QUEUE.md) holds it until it has. Slice 2 covers
+lines 1, 2, 3, 7 and 9; slice 3 covers lines 4, 5, 6 and 8.
 
-1. Every change to a count is remembered with its day and time.
-2. A person can ask for one day and see that day's changes in order.
-3. A day with nothing in it says so plainly.
+1. WHEN a change is recorded, the history file SHALL hold one more
+   line, with its name, its amount, its day and time to the second,
+   and the clock's offset from UTC. A test:
+   `tests.test_history.Record`.
+2. WHEN a change is recorded, the changes recorded before it SHALL be
+   kept as they were. A test: `tests.test_history.Record`.
+3. WHEN asked to record what is not a change, `record` SHALL raise
+   `HistoryError` and leave the file as it was. A test:
+   `tests.test_history.Record`.
+4. WHEN asked for one day, `on_day` SHALL give that day's changes as
+   they were recorded, and no others, in the order they were
+   recorded. A change belongs to the date its own clock read: one at
+   23:59 to that day, one at 00:00 to the next, whatever its offset.
+   A test: `tests.test_history.OneDay`.
+5. WHEN asked for a day with nothing in it, or when there is no
+   history file, `on_day` SHALL give an empty list, so that
+   `commands` can say so plainly. A test: `tests.test_history.OneDay`.
+6. WHEN the history file holds a whole line that is not a change,
+   `on_day` SHALL raise `HistoryError` naming the file and the line's
+   number. A test: `tests.test_history.NotAHistory`.
+7. WHEN the history file ends in a line cut off halfway, `record`
+   SHALL drop that line before it adds its own; WHEN its last line
+   lacks an end of line but reads as a change, `record` SHALL keep it
+   and put its own on the next line. A test:
+   `tests.test_history.CutOff`.
+8. WHEN the history file ends in a line cut off halfway, `on_day`
+   SHALL pass over it. A test: `tests.test_history.CutOff`.
+9. A person SHALL be able to open the history file and read their
+   changes, one line each. By hand.
 
 ## 5. Decisions
 
-Not designed yet. This section will be a table: the decision, why,
-and what else was considered. A decision that is replaced is marked
-superseded, never rewritten.
+| Decision | Why | Considered |
+|---|---|---|
+| The caller gives the time; `history` reads no clock. Taken, for review | its tests can give any day without waiting for one, and only `commands` reads the world outside (RULES) | reading the clock inside `record` |
+| A time keeps the clock's offset from UTC, and a day is the date as that clock read it. Taken, for review | "Tuesday" is the person's Tuesday where they were, and a change never moves to another day later | times in UTC, with days in UTC |
+| A change is added at the end, and the file is never written whole again. Taken, for review | a count costs one short write however long the history grows | writing the whole history beside it and swapping, as `store` does |
+| A last line with no end of line that does not read as a change counts as never written, and `record` drops it; one that reads as a change is kept. Taken, for review | a write that stopped halfway leaves just such a line, and refusing it would shut the person out of every day they ever counted; a whole change is never thrown away | refusing the whole file; keeping the cut line and writing after it |
+| Any other line that is not a change is refused, never repaired. Taken, for review | as for the tally (`store`): a guess could drop the owner's changes without a word | skipping the lines that do not fit |
 
 ## 6. Map
 
-Not designed yet. This section will say where to look when the need
-arises, and what each place is good for: a document and section, a
-shelf file, a source file, the built module to take the pattern
-from. Paths are relative to this doc.
+- The owner's words:
+  [`../sources/first-plan.md`](../sources/first-plan.md#looking-back).
+- Which commands change a count, and by how much:
+  [`commands`](commands.md), Behaviour.
+- The pattern for a file and its error, to take for code and tests:
+  [`store`](store.md), and
+  [`../../tally/store.py`](../../tally/store.py).
+- Why the counts stay in one readable file, and stop at zero:
+  [`../PLAN.md`](../PLAN.md), D2 and D3.
+- The contract every module meets, and who may print:
+  [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
 
 ## 7. Open questions
 
-Not designed yet. Each question here will be ready to tap: two to
-four answers with the recommended one first and its reason, whether
-it blocks the build, whether it can be undone later, and who
-answers.
+### Where should the changes be kept, and how should they look?
+- In `tally.history` beside `tally.json`, one line per change, as `{"at": "2026-12-08T09:14:03+01:00", "name": "coffee", "by": 1}` (recommended): the tally file stays as it is, every name fits on its line, and a person can read both files
+- In the same second file, with plain lines as `2026-12-08 09:14:03 +1 coffee`: easier to read, but a name with odd characters in it could break a line
+- Inside the tally file, beside the counts: one file for everything, but its form changes, `store` must change with it, and every tally written so far must be read in a new way
+- Blocks the build: yes
+- Can be undone: no
+- Decides: the owner
+
+### What should a day show for a `remove` that stopped at zero, and for a `reset`?
+- What the counts lost: `coffee -2` for `remove coffee 5` on a count of 2, and a line for each name a `reset` emptied (recommended): each line is a real change, so a day adds up
+- What was typed: `coffee -5`, and one line that says `reset`: as the person remembers it, but the lines no longer add up to the counts, and a change must then hold a line with no name or amount, so `Change` and the file's lines change too
+- Blocks the build: yes
+- Can be undone: no
+- Decides: the owner
+
+### What should a person type to see one day?
+- `day 2026-12-08` (recommended): one plain form, and never a doubt about which Tuesday
+- `day tuesday` for the last Tuesday, as well as a date: nearer the owner's words, and more to get wrong
+- `show 2026-12-08`: one command fewer to learn
+- Blocks the build: no
+- Can be undone: yes
+- Decides: the owner, for `commands`, which reads what is typed
+
+### How should each change of a day read?
+- `09:14 coffee +1`, one line each, in the order they happened (recommended): the time, the name and what changed, and nothing more
+- `09:14:03 coffee +1`, to the second: exact, but busier to read
+- `9:14 am coffee +1`, on a 12-hour clock
+- Blocks the build: no
+- Can be undone: yes
+- Decides: the owner, for `commands`, which prints
+
+### What should a day with nothing in it say?
+- `Nothing counted on 2026-12-08.` (recommended): the same words as an empty tally, with the day
+- `No changes on 2026-12-08.`
+- Blocks the build: no
+- Can be undone: yes
+- Decides: the owner, for `commands`, which prints
 
 ## 8. Built
 
-Nothing yet. Each slice will leave one short entry: what landed,
-what the build settled that the design had not, the measured
-figures, and `affects:` any other module whose ground it changed.
+**Slice 1, the design.** Every section written, from the owner's
+notes under Looking back. The design settled that `history` keeps
+the changes and gives back a day's, and that `commands` records each
+change and prints the day, so `commands` needs work that none of its
+slices holds yet. Five questions are left for the owner: two that
+hold this build, where the changes are kept and what a change's
+amount is, and three for `commands`, what a person types and sees
+for a day.
+
+affects: commands, look-back
