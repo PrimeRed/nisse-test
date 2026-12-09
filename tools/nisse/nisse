@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""The nisse's command. `nisse help` lists what it does."""
+
+import sys
+from importlib.abc import MetaPathFinder
+from importlib.machinery import SourceFileLoader
+from importlib.util import spec_from_loader
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+class Source(SourceFileLoader):
+    """A kit file is run from its source, which the checksums cover.
+    Bytecode is neither read nor written, so nothing is left in the
+    checkout (F19)."""
+
+    def get_code(self, fullname):
+        path = self.get_filename(fullname)
+        return self.source_to_code(self.get_data(path), path)
+
+
+class Kit(MetaPathFinder):
+    """The kit's own modules, found before any other of the same name."""
+
+    def find_spec(self, name, path=None, target=None):
+        file = HERE / f"{name}.py"
+        if "." not in name and file.is_file():
+            return spec_from_loader(name, Source(name, str(file)))
+        return None
+
+
+# Nothing else in the kit's folder is importable: only what Kit finds.
+sys.path[:] = [folder for folder in sys.path
+               if Path(folder or ".").resolve() != HERE]
+sys.meta_path.insert(0, Kit())
+
+import cli  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(cli.main())
