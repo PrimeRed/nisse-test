@@ -9,18 +9,18 @@ again.
 | Module | Kind | State | Phase | Depends on | Slices landed |
 |---|---|---|---|---|---|
 | [`store`](modules/store.md) | library | built | 1 |  | 1 of 1 |
-| [`commands`](modules/commands.md) | command | approved | 1 | `store` | 0 of 2 |
+| [`commands`](modules/commands.md) | command | building | 1 | `store` | 1 of 2 |
 | [`first-count`](modules/first-count.md) | walkthrough | approved | 1 | `store`, `commands` | 0 of 1 |
 | [`history`](modules/history.md) | library | stub | 2 | `store`, `commands` | 0 of 3 |
 | [`look-back`](modules/look-back.md) | walkthrough | stub | 2 | `history` | 0 of 2 |
 
 ## Now
 
-`commands` 1: add and show (build, S).
+`commands` 2: remove and reset (build, S).
 
 ## Next
 
-`commands` 2: remove and reset (build, S), once that has landed.
+`first-count` 1: a first count, from an empty folder to the totals (build, S), once that has landed.
 
 ## Parked
 
