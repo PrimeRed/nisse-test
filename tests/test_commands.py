@@ -77,6 +77,64 @@ class Show(InAFolder):
         self.assertEqual(self.read(), before)
 
 
+class Remove(InAFolder):
+
+    def test_remove_takes_one_away_and_prints_the_new_count(self):
+        store.save(self.path, {"coffee": 3})
+        self.assertEqual(self.run_tally("remove", "coffee"),
+                         (0, "coffee: 2\n", ""))
+        self.assertEqual(store.load(self.path), {"coffee": 2})
+
+    def test_remove_with_a_number_takes_that_many_away(self):
+        store.save(self.path, {"boxes": 12})
+        self.assertEqual(self.run_tally("remove", "boxes", "5"),
+                         (0, "boxes: 7\n", ""))
+        self.assertEqual(store.load(self.path), {"boxes": 7})
+
+    def test_remove_stops_at_zero_and_the_name_leaves_the_tally(self):
+        store.save(self.path, {"coffee": 2, "dog": 1})
+        self.assertEqual(self.run_tally("remove", "coffee", "5"),
+                         (0, "coffee: 0\n", ""))
+        self.assertEqual(store.load(self.path), {"dog": 1})
+        self.assertEqual(self.run_tally("remove", "dog"),
+                         (0, "dog: 0\n", ""))
+        self.assertEqual(store.load(self.path), {})
+
+    def test_removing_a_name_never_counted_prints_zero(self):
+        store.save(self.path, {"coffee": 2})
+        before = self.read()
+        self.assertEqual(self.run_tally("remove", "tea"),
+                         (0, "tea: 0\n", ""))
+        self.assertEqual(self.read(), before)
+
+    def test_removing_from_no_file_creates_none(self):
+        self.assertEqual(self.run_tally("remove", "tea"),
+                         (0, "tea: 0\n", ""))
+        self.assertEqual(os.listdir(self.folder), [])
+
+    def test_remove_leaves_the_other_names_alone(self):
+        store.save(self.path, {"coffee": 2, "dog": 1, "boxes": 4})
+        self.run_tally("remove", "boxes", "3")
+        self.assertEqual(store.load(self.path),
+                         {"coffee": 2, "dog": 1, "boxes": 1})
+
+
+class Reset(InAFolder):
+
+    def test_reset_empties_the_tally(self):
+        store.save(self.path, {"coffee": 2, "boxes": 12})
+        self.assertEqual(self.run_tally("reset"),
+                         (0, "Nothing counted yet.\n", ""))
+        self.assertEqual(store.load(self.path), {})
+        self.assertEqual(self.run_tally("show"),
+                         (0, "Nothing counted yet.\n", ""))
+
+    def test_reset_of_an_empty_tally_creates_no_file(self):
+        self.assertEqual(self.run_tally("reset"),
+                         (0, "Nothing counted yet.\n", ""))
+        self.assertEqual(os.listdir(self.folder), [])
+
+
 class NotUnderstood(InAFolder):
 
     NOT_UNDERSTOOD = (
@@ -95,6 +153,16 @@ class NotUnderstood(InAFolder):
         ("add", "coffee", "9" * 5000),
         ("add", "coffee", "1", "2"),
         ("show", "coffee"),
+        ("remove",),
+        ("REMOVE", "coffee"),
+        ("remove", "coffee", "0"),
+        ("remove", "coffee", "-1"),
+        ("remove", "coffee", "two"),
+        ("remove", "coffee", "+1"),
+        ("remove", "coffee", "9" * 5000),
+        ("remove", "coffee", "1", "2"),
+        ("reset", "coffee"),
+        ("Reset",),
     )
 
     def test_what_is_not_understood_changes_nothing_and_exits_2(self):
@@ -115,7 +183,8 @@ class StoreRefuses(InAFolder):
     def test_a_file_that_is_not_a_tally_changes_nothing_and_exits_1(self):
         self.write('{"coffee": "two"}')
         for words in (("add", "coffee"), ("add", "coffee", "3"),
-                      ("show",)):
+                      ("show",), ("remove", "coffee"),
+                      ("remove", "coffee", "3"), ("reset",)):
             with self.subTest(words):
                 code, out, err = self.run_tally(*words)
                 self.assertEqual((code, out), (1, ""))
@@ -132,6 +201,10 @@ class TheFile(InAFolder):
         self.assertEqual(store.load(self.path), {"coffee": 1})
         self.run_tally("add", "coffee", "4")
         self.assertEqual(store.load(self.path), {"coffee": 5})
+        self.run_tally("remove", "coffee", "2")
+        self.assertEqual(store.load(self.path), {"coffee": 3})
+        self.run_tally("reset")
+        self.assertEqual(store.load(self.path), {})
 
     def test_without_tally_file_it_is_tally_json_in_the_folder(self):
         here = os.getcwd()
