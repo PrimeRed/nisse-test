@@ -1,6 +1,6 @@
 ---
 module: commands
-state: approved
+state: building
 approved: 2026-12-08
 kind: command
 phase: 1
@@ -12,7 +12,7 @@ connectors: []
 done_check: python3 -m unittest tests.test_commands
 review: false
 slices:
-  - {id: 1, kind: build, title: "add and show", size: S, state: todo}
+  - {id: 1, kind: build, title: "add and show", size: S, state: landed}
   - {id: 2, kind: build, title: "remove and reset", size: S, state: todo}
 ---
 
@@ -64,21 +64,22 @@ Run as `python3 -m tally <command>`.
 ## 4. Acceptance
 
 1. WHEN a person types `add <name>`, the count SHALL go up by one,
-   or by `<n>` when given, and the new count SHALL be printed. A
-   test.
+   or by `<n>` when given, and the new count SHALL be printed.
+   Proved by `tests.test_commands.Add`.
 2. WHEN a person types `show`, every count SHALL be printed in order
-   of name, and an empty tally SHALL print `Nothing counted yet.` A
-   test.
+   of name, and an empty tally SHALL print `Nothing counted yet.`
+   Proved by `tests.test_commands.Show`.
 3. WHEN a person types `remove`, the count SHALL go down and stop at
    zero, and a name at zero SHALL leave the tally. A test.
 4. WHEN a person types `reset`, the tally SHALL be empty. A test.
 5. WHEN what is typed is not understood, nothing SHALL change, the
    `Try:` line SHALL go to the error stream, and the exit code
-   SHALL be 2. A test.
+   SHALL be 2. Proved by `tests.test_commands.NotUnderstood`.
 6. WHEN `store` refuses the tally file, nothing SHALL change and the
-   exit code SHALL be 1. A test.
-7. WHEN a command returns, its change SHALL be in the tally file. A
-   test.
+   exit code SHALL be 1. Proved by
+   `tests.test_commands.StoreRefuses`.
+7. WHEN a command returns, its change SHALL be in the tally file.
+   Proved by `tests.test_commands.TheFile`.
 
 Slice 1 covers lines 1, 2, 5, 6 and 7. Slice 2 covers lines 3 and 4.
 
@@ -89,6 +90,8 @@ Slice 1 covers lines 1, 2, 5, 6 and 7. Slice 2 covers lines 3 and 4.
 | `main` is given its streams and its environment | its tests then run inside one process, in milliseconds | tests that start a new process each time |
 | Every command that changes a count prints the new count | the person sees at once that it worked, and what a mistyped name did | printing nothing |
 | The file's place comes from `TALLY_FILE` | a test and a walkthrough can each use a folder of their own | a `--file` option on every command |
+| `<n>` is written in the digits 0 to 9 alone, so `+1`, `1_000` and ` 1` are not understood; `05` is five. One of more than 4300 digits, which Python will not read, is not understood either. Taken, for review | what Python's `int` also takes would surprise a person reading the file | everything `int` accepts |
+| An empty `TALLY_FILE` counts as none set. Taken, for review | an empty path cannot be a file, and the default is what the person meant | refusing it as not understood |
 
 ## 6. Map
 
@@ -107,6 +110,10 @@ None.
 
 ## 8. Built
 
-Nothing yet. Each slice will leave one short entry: what landed,
-what the build settled that the design had not, the measured
-figures, and `affects:` any other module whose ground it changed.
+**Slice 1, add and show.** `add`, `show`, the `Try:` line and the
+refused file landed in `tally/commands.py` and `tally/__main__.py`,
+with twelve tests that run in milliseconds. `remove` and `reset`
+are still "anything else" until slice 2. The build settled what
+counts as `<n>` and what an empty `TALLY_FILE` means (both under
+Decisions, for review), and that a refused file's message is
+`store`'s own, printed as it is.
