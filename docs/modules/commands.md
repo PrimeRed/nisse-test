@@ -1,6 +1,6 @@
 ---
 module: commands
-state: parked
+state: built
 approved: 2026-12-08
 kind: command
 phase: 1
@@ -126,6 +126,11 @@ Decided: `Try: add <name> [<n>], remove <name> [<n>], show, reset or day
 - Decides: the owner
 
 ### When a change cannot be written into the history, what should the person see?
+
+Decided: Its message on the error stream, the count left as it was, and
+  exit code 1, as for a tally file that is refused; asking for a day
+  whose history cannot be read does the same, by the owner, 10 December
+  2026.
 
 - Its message on the error stream, the count left as it was, and exit
   code 1, as for a tally file that is refused; asking for a day whose
