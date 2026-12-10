@@ -94,7 +94,7 @@ Slice 1 covers lines 1, 2, 5, 6 and 7. Slice 2 covers lines 3 and 4.
 | The file's place comes from `TALLY_FILE` | a test and a walkthrough can each use a folder of their own | a `--file` option on every command |
 | `<n>` is written in the digits 0 to 9 alone, so `+1`, `1_000` and ` 1` are not understood; `05` is five. One of more than 4300 digits, which Python will not read, is not understood either. Taken, and to be changed, as the owner answered on 10 December 2026 | what Python's `int` also takes would surprise a person reading the file | everything `int` accepts |
 | An empty `TALLY_FILE` counts as none set. Taken, and kept, as the owner answered on 10 December 2026 | an empty path cannot be a file, and the default is what the person meant | refusing it as not understood |
-| A command that leaves the counts as they were writes no file: `remove` of a name never counted, and `reset` of an empty tally. Taken, for review | nothing changed, so there is nothing to keep, and no empty file appears where none was | writing the unchanged tally each time |
+| A command that leaves the counts as they were writes no file: `remove` of a name never counted, and `reset` of an empty tally. Taken, and kept, as the owner answered on 10 December 2026 | nothing changed, so there is nothing to keep, and no empty file appears where none was | writing the unchanged tally each time |
 
 ## 6. Map
 
