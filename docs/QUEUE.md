@@ -9,19 +9,22 @@ decision or a fix. Only open lines stay.
 - Sending the counts to a spreadsheet, and counting for more than
   one person: the owner's notes, under
   [Someday](sources/first-plan.md#someday). No module yet.
-- `commands` has no slice that calls `history`: recording each change
-  and a command to show one day, as [`history`](modules/history.md)
-  is designed. It must also settle whether a change is recorded before
-  or after the tally is saved, and what the person sees when the
-  record fails. No slice yet.
+- `commands` has no slice for what `history` asks of it: recording
+  each change, `TALLY_NOW`, the `day` command and a refused history,
+  with the `Try:` line that names `day`, as
+  [`commands`](modules/commands.md) is now designed. The walkthrough
+  [`look-back`](modules/look-back.md) waits on them. No slice yet.
+  When it is written, the owner settles four things a person would
+  see: what a `TALLY_NOW` that is not a date and time with its offset
+  does (the `Try:` line and exit 2, or a message that names it); the
+  order of a `reset`'s changes, which share one time, on its `day`;
+  whether `day` answers when `store` refuses the tally file; and
+  whether a `reset` whose later change `history` refuses keeps its
+  earlier ones in the history while the tally stays as it was.
 - `history` still says `depends: [store, commands]`, though as
-  designed it calls neither and `commands` calls it; `commands` does
-  not yet name `history` among its own. To be put right with the
-  `commands` slice above.
-- `commands` would read the time of a count from `TALLY_NOW` when it
-  is set, if the owner takes the open question of
-  [`look-back`](modules/look-back.md); the walkthrough waits on it. To
-  go with the `commands` slice above.
+  designed it calls neither and `commands` calls it. `commands` names
+  `history` among its own only once that is put right: both at once
+  would be a loop, and the run would start no slice of either.
 - Two tally files that differ only in their last extension, as
   `notes.json` and `notes.txt` in one folder, share one history, as
   [`history`](modules/history.md) finds it. No one is known to keep
@@ -33,6 +36,8 @@ Each line names its module: `- <module>: <what is wrong>`.
 
 - commands: a tally file that cannot be opened at all (a folder, or
   no permission) ends in a Python traceback, not a line and exit 1.
+  A history file that cannot be opened will do the same once
+  `commands` records changes.
 - commands: the owner would change a choice taken for review, "`<n>` is
   written in the digits 0 to 9 alone, so `+1`, `1_000` and ` 1` are not
   understood; `05` is five. One of more than 4300 digits, which Python
