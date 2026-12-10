@@ -1,6 +1,6 @@
 ---
 module: commands
-state: built
+state: parked
 approved: 2026-12-08
 kind: command
 phase: 1
@@ -109,7 +109,18 @@ Slice 1 covers lines 1, 2, 5, 6 and 7. Slice 2 covers lines 3 and 4.
 
 ## 7. Open questions
 
-None.
+### Should the `Try:` line name the new `day` command too?
+
+- `Try: add <name> [<n>], remove <name> [<n>], show, reset or day
+  <yyyy-mm-dd>` (recommended): a person who types `day tuesday` sees how
+  to ask for a day
+- `Try: add <name> [<n>], remove <name> [<n>], show or reset`, as it is
+  now: a shorter line, but `day` is found only in the docs
+- `Try: add <name> [<n>], remove <name> [<n>], show, reset or day
+  <date>`: shorter, but it does not show how a date is written
+- Blocks the build: yes
+- Can be undone: yes
+- Decides: the owner
 
 ## 8. Built
 
