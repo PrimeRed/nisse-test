@@ -11,16 +11,16 @@ again.
 | [`store`](modules/store.md) | library | built | 1 |  | 1 of 1 |
 | [`commands`](modules/commands.md) | command | built, to be looked over | 1 | `store` | 2 of 2 |
 | [`first-count`](modules/first-count.md) | walkthrough | built | 1 | `store`, `commands` | 1 of 1 |
-| [`history`](modules/history.md) | library | approved | 2 | `store`, `commands` | 1 of 3 |
+| [`history`](modules/history.md) | library | building | 2 | `store`, `commands` | 2 of 3 |
 | [`look-back`](modules/look-back.md) | walkthrough | approved | 2 | `history`, `commands` | 1 of 2 |
 
 ## Now
 
-`history` 2: remember each change with its time (build, S).
+`history` 3: show the changes of one day (build, S).
 
 ## Next
 
-`history` 3: show the changes of one day (build, S), once that has landed.
+`look-back` 2: counting over two days and reading the first one back (build, S), once that has landed.
 
 ## Parked
 
