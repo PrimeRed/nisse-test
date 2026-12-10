@@ -10,7 +10,10 @@ from tally.history import Change
 
 PLUS_ONE = datetime.timezone(datetime.timedelta(hours=1))
 MINUS_FIVE = datetime.timezone(datetime.timedelta(hours=-5))
+UTC = datetime.timezone.utc
 DAY = datetime.date(2026, 12, 8)
+# The person's own time zone, which `commands` will give `on_day`.
+ZONE = PLUS_ONE
 
 
 def at(hour, minute, second=0, zone=PLUS_ONE, day=8):
@@ -37,8 +40,8 @@ class InAFolder(unittest.TestCase):
             return file.read()
 
 
-COFFEE = '{"at": "2026-12-08T09:14:03+01:00", "name": "coffee", "by": 1}'
-BOXES = '{"at": "2026-12-08T10:00:00+01:00", "name": "boxes", "by": -2}'
+COFFEE = '{"at": "2026-12-08T08:14:03+00:00", "name": "coffee", "by": 1}'
+BOXES = '{"at": "2026-12-08T09:00:00+00:00", "name": "boxes", "by": -2}'
 
 
 class Record(InAFolder):
@@ -48,19 +51,27 @@ class Record(InAFolder):
         self.assertEqual(os.listdir(self.folder), ["tally.history"])
         self.assertEqual(self.read(), COFFEE + "\n")
 
-    def test_the_offset_is_kept_and_the_time_is_to_the_second(self):
+    def test_the_time_is_kept_in_utc_to_the_second(self):
         moment = at(23, 59, 30, zone=MINUS_FIVE).replace(microsecond=999999)
         history.record(self.tally, Change(moment, "boxes", -3))
         self.assertEqual(
             self.read(),
-            '{"at": "2026-12-08T23:59:30-05:00", "name": "boxes", '
+            '{"at": "2026-12-09T04:59:30+00:00", "name": "boxes", '
             '"by": -3}\n')
+
+    def test_a_time_with_no_utc_is_refused_and_nothing_written(self):
+        for moment in (datetime.datetime.min.replace(tzinfo=PLUS_ONE),
+                       datetime.datetime.max.replace(tzinfo=MINUS_FIVE)):
+            with self.subTest(moment):
+                with self.assertRaises(history.HistoryError):
+                    history.record(self.tally, Change(moment, "coffee", 1))
+        self.assertEqual(os.listdir(self.folder), [])
 
     def test_a_name_is_kept_as_written(self):
         history.record(self.tally, Change(at(9, 0), 'smörgås "x"\n', 2))
         self.assertEqual(
             self.read(),
-            '{"at": "2026-12-08T09:00:00+01:00", '
+            '{"at": "2026-12-08T08:00:00+00:00", '
             '"name": "smörgås \\"x\\"\\n", "by": 2}\n')
 
     def test_the_history_is_found_from_the_tally_file_name(self):
@@ -184,23 +195,23 @@ class CutOff(InAFolder):
                     "{", " "):
             with self.subTest(cut):
                 self.write(COFFEE + "\n" + cut)
-                self.assertEqual(history.on_day(self.tally, DAY),
+                self.assertEqual(history.on_day(self.tally, DAY, ZONE),
                                  [Change(at(9, 14, 3), "coffee", 1)])
 
     def test_on_day_passes_over_a_line_cut_inside_a_letter(self):
         whole = COFFEE.replace("coffee", "smörgås").encode()
         with open(self.path, "wb") as file:
             file.write(COFFEE.encode() + b"\n" + whole[:whole.index(b"\xc3") + 1])
-        self.assertEqual(history.on_day(self.tally, DAY),
+        self.assertEqual(history.on_day(self.tally, DAY, ZONE),
                          [Change(at(9, 14, 3), "coffee", 1)])
 
     def test_on_day_reads_a_file_that_is_only_a_cut_line_as_empty(self):
         self.write('{"at": "2026-12')
-        self.assertEqual(history.on_day(self.tally, DAY), [])
+        self.assertEqual(history.on_day(self.tally, DAY, ZONE), [])
 
     def test_on_day_keeps_a_whole_change_with_no_end_of_line(self):
         self.write(COFFEE + "\n" + BOXES)
-        self.assertEqual(history.on_day(self.tally, DAY),
+        self.assertEqual(history.on_day(self.tally, DAY, ZONE),
                          [Change(at(9, 14, 3), "coffee", 1),
                           Change(at(10, 0), "boxes", -2)])
 
@@ -211,53 +222,113 @@ class OneDay(InAFolder):
         changes = [Change(at(10, 0), "boxes", -2),
                    Change(at(9, 14, 3), "coffee", 1),
                    Change(at(9, 14, 3), "coffee", 1),
-                   Change(at(23, 0, zone=MINUS_FIVE), 'smörgås "x"', 3)]
+                   Change(at(13, 0, zone=MINUS_FIVE), 'smörgås "x"', 3)]
         for change in changes:
             history.record(self.tally, change)
-        self.assertEqual(history.on_day(self.tally, DAY), changes)
+        self.assertEqual(history.on_day(self.tally, DAY, ZONE), changes)
 
     def test_a_day_gives_no_other_days_changes(self):
         for change in (Change(at(23, 59, 59, day=7), "coffee", 1),
                        Change(at(9, 0), "boxes", 2),
                        Change(at(0, 0, day=9), "coffee", 1)):
             history.record(self.tally, change)
-        self.assertEqual(history.on_day(self.tally, DAY),
+        self.assertEqual(history.on_day(self.tally, DAY, ZONE),
                          [Change(at(9, 0), "boxes", 2)])
 
-    def test_a_change_belongs_to_the_date_its_own_clock_read(self):
+    def test_a_change_belongs_to_the_date_in_the_persons_zone(self):
         late = Change(at(23, 59, zone=MINUS_FIVE), "coffee", 1)
-        early = Change(at(0, 0, zone=PLUS_ONE, day=9), "boxes", 1)
+        early = Change(at(0, 30, zone=PLUS_ONE, day=9), "boxes", 1)
         history.record(self.tally, late)
         history.record(self.tally, early)
-        self.assertEqual(history.on_day(self.tally, DAY), [late])
-        self.assertEqual(
-            history.on_day(self.tally, datetime.date(2026, 12, 9)), [early])
+        ninth = datetime.date(2026, 12, 9)
+        self.assertEqual(history.on_day(self.tally, DAY, PLUS_ONE), [])
+        self.assertEqual(history.on_day(self.tally, ninth, PLUS_ONE),
+                         [late, early])
+        self.assertEqual(history.on_day(self.tally, DAY, MINUS_FIVE),
+                         [late, early])
+        self.assertEqual(history.on_day(self.tally, DAY, UTC), [early])
+        self.assertEqual(history.on_day(self.tally, ninth, UTC), [late])
 
-    def test_a_change_comes_back_as_it_was_recorded(self):
+    def test_a_change_comes_back_in_the_persons_zone(self):
         change = Change(at(23, 59, 30, zone=MINUS_FIVE), "boxes", -3)
         history.record(self.tally, change)
-        [back] = history.on_day(self.tally, DAY)
+        [back] = history.on_day(self.tally, datetime.date(2026, 12, 9),
+                                PLUS_ONE)
         self.assertEqual(back, change)
-        self.assertEqual(back.at.utcoffset(), change.at.utcoffset())
+        self.assertEqual(back.at,
+                         datetime.datetime(2026, 12, 9, 5, 59, 30,
+                                           tzinfo=PLUS_ONE))
+        self.assertEqual(back.at.utcoffset(), PLUS_ONE.utcoffset(None))
         self.assertIs(type(back.by), int)
+
+    def test_a_line_kept_with_another_offset_is_the_same_moment(self):
+        self.write('{"at": "2026-12-08T23:30:00+01:00", "name": "x", '
+                   '"by": 1}\n')
+        moment = datetime.datetime(2026, 12, 8, 22, 30, tzinfo=UTC)
+        self.assertEqual(history.on_day(self.tally, DAY, UTC),
+                         [Change(moment, "x", 1)])
+        [back] = history.on_day(self.tally, datetime.date(2026, 12, 9),
+                                datetime.timezone(
+                                    datetime.timedelta(hours=5)))
+        self.assertEqual(back.at.hour, 3)
+
+    def test_a_change_past_the_calendars_end_in_the_zone_is_on_no_day(self):
+        self.write('{"at": "9999-12-31T23:30:00+00:00", "name": "x", '
+                   '"by": 1}\n' + COFFEE + "\n")
+        self.assertEqual(history.on_day(self.tally, DAY, PLUS_ONE),
+                         [Change(at(9, 14, 3), "coffee", 1)])
+        self.assertEqual(
+            len(history.on_day(self.tally, datetime.date(9999, 12, 31),
+                               UTC)), 1)
+
+    def test_a_line_with_no_utc_a_datetime_holds_is_on_no_day(self):
+        early = '{"at": "0001-01-01T00:30:00+01:00", "name": "x", "by": 1}'
+        self.write(early + "\n" + COFFEE + "\n")
+        self.assertEqual(history.on_day(self.tally, DAY, PLUS_ONE),
+                         [Change(at(9, 14, 3), "coffee", 1)])
+        self.write(COFFEE + "\n" + early)
+        history.record(self.tally, Change(at(10, 0), "boxes", -2))
+        self.assertEqual(self.read(), COFFEE + "\n" + early + "\n"
+                         + BOXES + "\n")
+
+    def test_what_is_not_a_time_zone_is_refused(self):
+        self.write(COFFEE + "\n")
+        for zone in (None, "+01:00", 1, datetime.timedelta(hours=1)):
+            with self.subTest(zone):
+                with self.assertRaises(history.HistoryError):
+                    history.on_day(self.tally, DAY, zone)
+
+    def test_a_time_zone_with_no_offset_is_refused(self):
+        class Nowhere(datetime.tzinfo):
+            def utcoffset(self, moment):
+                return None
+
+        for kept in (COFFEE + "\n", None):
+            with self.subTest(kept=kept):
+                if kept is None:
+                    os.remove(self.path)
+                else:
+                    self.write(kept)
+                with self.assertRaises(history.HistoryError):
+                    history.on_day(self.tally, DAY, Nowhere())
 
     def test_a_day_with_nothing_in_it_is_an_empty_list(self):
         history.record(self.tally, Change(at(9, 0, day=7), "coffee", 1))
-        self.assertEqual(history.on_day(self.tally, DAY), [])
+        self.assertEqual(history.on_day(self.tally, DAY, ZONE), [])
 
     def test_an_empty_history_file_is_an_empty_list(self):
         self.write("")
-        self.assertEqual(history.on_day(self.tally, DAY), [])
+        self.assertEqual(history.on_day(self.tally, DAY, ZONE), [])
 
     def test_no_history_file_is_an_empty_list(self):
-        self.assertEqual(history.on_day(self.tally, DAY), [])
+        self.assertEqual(history.on_day(self.tally, DAY, ZONE), [])
         self.assertEqual(os.listdir(self.folder), [])
 
     def test_the_history_is_found_from_the_tally_file_name(self):
         week = os.path.join(self.folder, "week.json")
         history.record(week, Change(at(9, 0), "coffee", 1))
-        self.assertEqual(history.on_day(self.tally, DAY), [])
-        self.assertEqual(history.on_day(week, DAY),
+        self.assertEqual(history.on_day(self.tally, DAY, ZONE), [])
+        self.assertEqual(history.on_day(week, DAY, ZONE),
                          [Change(at(9, 0), "coffee", 1)])
 
     def test_what_is_not_a_day_is_refused(self):
@@ -265,14 +336,14 @@ class OneDay(InAFolder):
         for day in (at(9, 0), "2026-12-08", None):
             with self.subTest(day):
                 with self.assertRaises(history.HistoryError):
-                    history.on_day(self.tally, day)
+                    history.on_day(self.tally, day, ZONE)
 
     def test_a_tally_named_as_a_history_is_refused(self):
         tally = os.path.join(self.folder, "week.history")
         with open(tally, "w", encoding="utf-8") as file:
             file.write(COFFEE + "\n")
         with self.assertRaises(history.HistoryError) as refused:
-            history.on_day(tally, DAY)
+            history.on_day(tally, DAY, ZONE)
         self.assertIn(tally, str(refused.exception))
         self.assertIn("cannot keep its own history", str(refused.exception))
 
@@ -281,7 +352,7 @@ class NotAHistory(InAFolder):
 
     def assertRefusedAt(self, number):
         with self.assertRaises(history.HistoryError) as refused:
-            history.on_day(self.tally, DAY)
+            history.on_day(self.tally, DAY, ZONE)
         message = str(refused.exception)
         self.assertIn(self.path, message)
         self.assertIn(f"line {number}", message)
