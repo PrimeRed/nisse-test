@@ -5,12 +5,12 @@
 | Part | Does | Talks to |
 |---|---|---|
 | `tally/store.py` | reads and writes the tally file | the disk |
-| `tally/commands.py` | turns what a person types into a change and a printed line | `store` |
+| `tally/commands.py` | turns what a person types into a change and a printed line | `store`; `history` (phase 2) |
 | `tally/history.py` | remembers when each change happened (phase 2) | the disk; `commands` calls it |
 
 `python3 -m tally` runs `tally/__main__.py`, which only hands
-`commands` what was typed, the streams to print on and the
-environment. No other module prints or reads the environment.
+`commands` what was typed, the streams to print on, the
+environment and the machine's local time zone. No other module prints or reads the environment.
 
 ## The contract every module meets
 
