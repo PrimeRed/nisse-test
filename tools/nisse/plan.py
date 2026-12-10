@@ -349,6 +349,8 @@ class Plan:
             return (f"it is of phase {first.phase}, and phase {self.phase} "
                     "is not built yet")
         for name, other in others:
+            if other.review:
+                return f"`{name}` is looked over first (`review: true`)"
             if any(one.state != "landed" and one.phase <= self.phase
                    for one in other.slices):
                 return f"`{name}` is built first"

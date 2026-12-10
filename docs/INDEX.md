@@ -16,11 +16,11 @@ again.
 
 ## Now
 
-`look-back` 2: counting over two days and reading the first one back (build, S).
+`commands` look: the look over its design, which another slice's work affected (design, S).
 
 ## Next
 
-`commands` look: the look over its design, which another slice's work affected (design, S), once that has landed.
+`look-back` 2: counting over two days and reading the first one back (build, S), once that has landed.
 
 ## Parked
 
