@@ -1,11 +1,11 @@
 ---
 module: commands
-state: built
+state: parked
 approved: 2026-12-08
 kind: command
 phase: 1
 order: 2
-depends: [store, history]
+depends: [store]
 files: [tally/commands.py, tally/__main__.py, tests/test_commands.py]
 sources: [docs/sources/first-plan.md#counting]
 connectors: []
@@ -39,60 +39,27 @@ Run as `python3 -m tally <command>`.
 | `remove <name>` | takes one away | `<name>: <count>` |
 | `remove <name> <n>` | takes n away, stopping at zero (D3) | `<name>: <count>` |
 | `reset` | empties the tally | `Nothing counted yet.` |
-| `day <yyyy-mm-dd>` | nothing | one line for each change of that day, as `<hh:mm> <name> <+n or -n>`, in the order they happened. For a day with none, `Nothing counted on <yyyy-mm-dd>.` |
-| anything else | nothing | on the error stream, `Try: add <name> [<n>], remove <name> [<n>], show, reset or day <yyyy-mm-dd>` |
+| anything else | nothing | on the error stream, `Try: add <name> [<n>], remove <name> [<n>], show or reset` |
 
 - `<n>` is a whole number above zero. Any other `<n>` counts as
   "anything else".
 - A name that reaches zero leaves the tally, and its printed line
   reads `<name>: 0` (D3). So does the line for removing a name that
   was never counted.
-- `<yyyy-mm-dd>` is a date on the calendar, written as four digits,
-  two and two, as `2026-12-08`. Any other is "anything else".
 - The tally file is the path in the environment variable
   `TALLY_FILE`. Without one, it is `tally.json` in the folder the
   command is run from.
 - WHEN `store` refuses the file, its message goes to the error
   stream and nothing is changed.
 
-Every command that changes a count also records the change, with
-its time, in the history `history` keeps beside the tally file:
-
-- `add` records the n it added.
-- `remove` records what the count lost, so `remove coffee 5` on a
-  count of 2 records `coffee -2`.
-- `reset` records one change for each name it emptied: that name's
-  count, taken away.
-- A command that leaves the counts as they were records nothing.
-
-The time of a change is the one in the environment variable
-`TALLY_NOW`, written as `2026-12-08T09:14:03+01:00`, when it is set;
-without it, it is the machine's clock, with its offset from UTC. A
-test sets `TALLY_NOW` to count on a day of its choosing; a person
-who never sets it sees nothing change. A `day` line shows the hour
-and minute that the change's own clock read, and its day is the
-date that clock read, as `history` says.
-
-What a person sees when the history cannot be written or read is
-open question 1, and what a `TALLY_NOW` that is not a time does is
-open question 2. This design is written for the recommended answer
-to each: as for a refused tally file, a line on the error stream and
-nothing changed.
-
 ## 3. Interface
 
-- `python3 -m tally <command> [<name> [<n>]]` and
-  `python3 -m tally day <yyyy-mm-dd>`. Exit codes: 0 done, 1 a file
-  Tally keeps cannot be used, the tally or its history, 2 not
-  understood.
+- `python3 -m tally <command> [<name> [<n>]]`. Exit codes: 0 done,
+  1 the file is not a tally, 2 not understood.
 - `tally.commands.main(argv, out, err, env) -> int`: the words
   typed after `tally`, the two streams to print on, and the
-  environment as a mapping, from which it reads `TALLY_FILE` and
-  `TALLY_NOW`. It returns the exit code. `tally/__main__.py` only
-  calls it.
-- It calls `history`'s `record` for each change and `on_day` for
-  `day`, and reads the clock itself when `TALLY_NOW` is not set:
-  `history` reads none.
+  environment as a mapping. It returns the exit code.
+  `tally/__main__.py` only calls it.
 
 ## 4. Acceptance
 
@@ -116,33 +83,7 @@ nothing changed.
 7. WHEN a command returns, its change SHALL be in the tally file.
    Proved by `tests.test_commands.TheFile`.
 
-8. WHEN a command changes a count, the change SHALL be recorded in
-   the history: the n an `add` added, what a `remove` took away, and
-   one change for each name a `reset` emptied. WHEN a command leaves
-   the counts as they were, nothing SHALL be recorded. Proved by
-   `tests.test_commands.Records`.
-9. WHEN `TALLY_NOW` is set, a change SHALL be recorded at its time;
-   WHEN it is not, at the machine's clock, with its offset. Proved
-   by `tests.test_commands.Clock`.
-10. WHEN a person types `day <yyyy-mm-dd>`, that day's changes SHALL
-    be printed, one line each as `<hh:mm> <name> <+n or -n>`, in the
-    order they happened, and a day with none SHALL print `Nothing
-    counted on <yyyy-mm-dd>.`, with exit code 0. Proved by
-    `tests.test_commands.Day`.
-11. WHEN the history cannot be written or read, its message SHALL go
-    to the error stream, nothing SHALL change, and the exit code
-    SHALL be 1. Proved by `tests.test_commands.HistoryRefuses`.
-    Written for the recommended answer to open question 1.
-12. WHEN `TALLY_NOW` is set to what is not a time with its offset,
-    a line naming it SHALL go to the error stream, nothing SHALL
-    change, and the exit code SHALL be 2. Proved by
-    `tests.test_commands.Clock`. Written for the recommended answer
-    to open question 2.
-
 Slice 1 covers lines 1, 2, 5, 6 and 7. Slice 2 covers lines 3 and 4.
-Lines 8 to 12, and line 5's `Try:` line with `day` in it, have no
-slice yet: the line about them in [`../QUEUE.md`](../QUEUE.md) holds
-them until they have.
 
 ## 5. Decisions
 
@@ -154,9 +95,6 @@ them until they have.
 | `<n>` is written in the digits 0 to 9 alone, so `+1`, `1_000` and ` 1` are not understood; `05` is five. One of more than 4300 digits, which Python will not read, is not understood either. Taken, and to be changed, as the owner answered on 10 December 2026 | what Python's `int` also takes would surprise a person reading the file | everything `int` accepts |
 | An empty `TALLY_FILE` counts as none set. Taken, and kept, as the owner answered on 10 December 2026 | an empty path cannot be a file, and the default is what the person meant | refusing it as not understood |
 | A command that leaves the counts as they were writes no file: `remove` of a name never counted, and `reset` of an empty tally. Taken, and kept, as the owner answered on 10 December 2026 | nothing changed, so there is nothing to keep, and no empty file appears where none was | writing the unchanged tally each time |
-| A change is recorded before the tally is saved. Taken, for review | a record the history refuses then leaves the tally as it was, as open question 1's recommended answer asks; a save that fails after it, rarer since `store` swaps the file whole, leaves one change in the history that the tally lacks | saving first, which leaves a count with no time whenever the record fails |
-| `reset` records the names it empties in order of name. Taken, for review | the same order as `show`, so its lines in a day read as the tally did | the order the tally file holds them in |
-| `day` stops at a tally file `store` refuses, as every other command does. Taken, for review | one rule for every command, and the history is found from the tally file's path | reading the history whatever the tally holds |
 
 ## 6. Map
 
@@ -165,10 +103,6 @@ them until they have.
 - The pattern to take for code and tests:
   [`../../tally/store.py`](../../tally/store.py) and
   [`../../tests/test_store.py`](../../tests/test_store.py).
-- What a change is, where the history is kept, and what a day is:
-  [`history`](history.md), Behaviour, Interface and Open questions.
-- Why a test sets `TALLY_NOW`: [`look-back`](look-back.md), Open
-  questions.
 - Why a count stops at zero: [`../PLAN.md`](../PLAN.md), D3.
 - The owner's words:
   [`../sources/first-plan.md`](../sources/first-plan.md#counting).
@@ -194,27 +128,15 @@ Decided: `Try: add <name> [<n>], remove <name> [<n>], show, reset or day
 ### When a change cannot be written into the history, what should the person see?
 
 - Its message on the error stream, the count left as it was, and exit
-  code 1, as for a tally file `store` refuses; `day` on a history it
-  cannot read does the same (recommended): one rule for every file
-  Tally keeps, and a count is never kept without its time
+  code 1, as for a tally file that is refused; asking for a day whose
+  history cannot be read does the same (recommended): one rule for every
+  file Tally keeps, and a count is never kept without its time
 - The count kept and printed as usual, with a warning on the error
   stream that its time was not remembered, and exit code 0: counting
   never stops for the history, but that day is a line short
 - The count kept and printed, and the history passed over without a
   word: the simplest, but a day can be wrong with nothing said
 - Blocks the build: yes
-- Can be undone: yes
-- Decides: the owner
-
-### What should a `TALLY_NOW` that is not a time do?
-
-- A line on the error stream, `TALLY_NOW is not a time, as
-  2026-12-08T09:14:03+01:00: <what it holds>`, nothing changed, and
-  exit code 2 (recommended): a test that sets it wrong fails at once
-  and says why
-- The clock is read, as if it were not set: nothing stops, but a
-  test can count on the wrong day without a word
-- Blocks the build: no
 - Can be undone: yes
 - Decides: the owner
 
@@ -235,13 +157,3 @@ not-understood, refused-file and file tests now cover them too.
 command which leaves the counts as they were writes no file (under
 Decisions, for review), and that a refused file stops `reset` as it
 stops every other command.
-
-**The look, after `history` and `look-back`.** Their designs gave
-`commands` work none of its slices holds: recording each change with
-its time, the `day` command and its lines, the `Try:` line with `day`
-in it, and `TALLY_NOW`, as the owner answered there. Behaviour,
-Interface and Acceptance now say so, `commands` depends on `history`,
-and lines 8 to 12 wait for a slice. The look settled that a change is
-recorded before the tally is saved (under Decisions, for review), and
-left two questions for the owner: what a person sees when the history
-cannot be written, and what a `TALLY_NOW` that is not a time does.
