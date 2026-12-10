@@ -27,15 +27,41 @@ def record(tally_path, change):
     has no end of line is kept, and the end of line added.
     """
     path = _history_path(tally_path)
-    if os.path.abspath(path) == os.path.abspath(tally_path):
-        raise HistoryError(
-            f"{tally_path} cannot keep its own history: its name ends "
-            f"in .history")
     _refuse_unless_change(change, path)
     line = _line(change, path)
     with open(path, "ab+") as file:
         _mend_the_end(file)
         file.write(line)
+
+
+def on_day(tally_path, day):
+    """The changes of `day` in the history of the tally at `tally_path`.
+
+    A change belongs to the date its own clock read. They come in the
+    order they were recorded; with no history file there are none. A
+    last line cut off halfway is passed over; any other line that is
+    not a change is refused.
+    """
+    path = _history_path(tally_path)
+    if (isinstance(day, datetime.datetime)
+            or not isinstance(day, datetime.date)):
+        raise HistoryError(f"not a day for {path}: {day!r}")
+    try:
+        file = open(path, "rb")
+    except FileNotFoundError:
+        return []
+    changes = []
+    with file:
+        for number, line in enumerate(file, start=1):
+            change = _change_of(line.rstrip(b"\n"))
+            if change is None:
+                if not line.endswith(b"\n"):
+                    break
+                raise HistoryError(
+                    f"{path}, line {number}: not a change")
+            if change.at.date() == day:
+                changes.append(change)
+    return changes
 
 
 def _line(change, path):
@@ -52,8 +78,17 @@ def _line(change, path):
 
 
 def _history_path(tally_path):
-    """The history beside the tally: `tally.json` keeps `tally.history`."""
-    return os.path.splitext(tally_path)[0] + ".history"
+    """The history beside the tally: `tally.json` keeps `tally.history`.
+
+    A tally whose own name ends in `.history` is refused: it would be
+    its own history.
+    """
+    path = os.path.splitext(tally_path)[0] + ".history"
+    if os.path.abspath(path) == os.path.abspath(tally_path):
+        raise HistoryError(
+            f"{tally_path} cannot keep its own history: its name ends "
+            f"in .history")
+    return path
 
 
 def _refuse_unless_change(change, path):
@@ -98,15 +133,27 @@ def _mend_the_end(file):
 
 def _reads_as_change(line):
     """True when `line`, as bytes, is one whole change."""
+    return _change_of(line) is not None
+
+
+def _change_of(line):
+    """The change that `line`, as bytes, holds, or None if it is not one.
+
+    A line is a change only when it is exactly what `record` would
+    write for it.
+    """
     try:
         item = json.loads(line.decode("utf-8"))
     except ValueError:
-        return False
+        return None
     if not isinstance(item, dict) or set(item) != {"at", "name", "by"}:
-        return False
+        return None
     try:
         at = datetime.datetime.fromisoformat(item["at"])
-        _refuse_unless_change(Change(at, item["name"], item["by"]), "")
+        change = Change(at, item["name"], item["by"])
+        _refuse_unless_change(change, "")
     except (TypeError, ValueError):
-        return False
-    return at.isoformat(timespec="seconds") == item["at"]
+        return None
+    if at.isoformat(timespec="seconds") != item["at"]:
+        return None
+    return change
