@@ -53,11 +53,13 @@ folder with the project's folder on Python's path, and no
 ## 4. Acceptance
 
 1. WHEN the eight steps are typed in order, each SHALL print what
-   the table says and end with exit code 0. A test: this module's
-   done-check.
-2. Each step SHALL run as a process of its own. A test.
-3. At the end the folder SHALL hold `tally.json` and nothing else. A
-   test.
+   the table says and end with exit code 0. Proved by
+   `walkthroughs.test_first_count.FirstCount.test_each_step_prints_what_the_table_says_and_ends_with_0`.
+2. Each step SHALL run as a process of its own. Proved by
+   `walkthroughs.test_first_count.FirstCount.test_each_step_runs_as_a_process_of_its_own`.
+3. At the end the folder SHALL hold `tally.json` and nothing else.
+   Proved by
+   `walkthroughs.test_first_count.FirstCount.test_the_folder_ends_with_tally_json_alone`.
 
 ## 5. Decisions
 
@@ -78,6 +80,13 @@ None.
 
 ## 8. Built
 
-Nothing yet. Each slice will leave one short entry: what landed,
-what the build settled that the design had not, the measured
-figures, and `affects:` any other module whose ground it changed.
+**Slice 1, a first count.** `walkthroughs/test_first_count.py`
+types the eight steps once, each with `python3 -m tally` in a
+process of its own in an empty folder, and three tests look at what
+was seen: the lines and exit codes, that there were eight processes
+with ids of their own, and that the folder ends with `tally.json`
+alone. All eight steps pass with `commands` as built; the whole
+walkthrough takes about 0.2 seconds. The build settled how acceptance 1
+is read: the table's column is what a person sees, which takes in
+the error stream, so a step's output must be exactly its lines and
+its error stream empty.
