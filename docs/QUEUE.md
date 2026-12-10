@@ -29,6 +29,9 @@ decision or a fix. Only open lines stay.
   `notes.json` and `notes.txt` in one folder, share one history, as
   [`history`](modules/history.md) finds it. No one is known to keep
   two such tallies; nothing refuses it yet.
+- The brief of a look names no slice whose `affects:` line set it, so
+  a helper greps every module doc and reads each in full to find
+  what changed; naming that slice would save the search.
 
 ## Defects
 

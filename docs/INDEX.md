@@ -12,15 +12,15 @@ again.
 | [`commands`](modules/commands.md) | command | built | 1 | `store` | 2 of 2 |
 | [`first-count`](modules/first-count.md) | walkthrough | built | 1 | `store`, `commands` | 1 of 1 |
 | [`history`](modules/history.md) | library | built | 2 | `store`, `commands` | 3 of 3 |
-| [`look-back`](modules/look-back.md) | walkthrough | approved, to be looked over | 2 | `history`, `commands` | 1 of 2 |
+| [`look-back`](modules/look-back.md) | walkthrough | approved | 2 | `history`, `commands` | 1 of 2 |
 
 ## Now
 
-`look-back` look: the look over its design, which another slice's work affected (design, S).
+`look-back` 2: counting over two days and reading the first one back (build, S).
 
 ## Next
 
-`look-back` 2: counting over two days and reading the first one back (build, S), once that has landed.
+Nothing more is ready after that.
 
 ## Parked
 
