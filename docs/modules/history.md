@@ -1,6 +1,6 @@
 ---
 module: history
-state: approved
+state: building
 approved: 2026-12-10
 kind: library
 phase: 2
@@ -13,7 +13,7 @@ done_check: python3 -m unittest tests.test_history
 review: false
 slices:
   - {id: 1, kind: design, title: "the design of history", size: S, state: landed}
-  - {id: 2, kind: build, title: "remember each change with its time", size: S, state: todo}
+  - {id: 2, kind: build, title: "remember each change with its time", size: S, state: landed}
   - {id: 3, kind: build, title: "show the changes of one day", size: S, state: todo}
 ---
 
@@ -128,6 +128,8 @@ lines 1, 2, 3, 7 and 9; slice 3 covers lines 4, 5, 6 and 8.
 | A change is added at the end, and the file is never written whole again. Taken, and kept, as the owner answered on 10 December 2026 | a count costs one short write however long the history grows | writing the whole history beside it and swapping, as `store` does |
 | A last line with no end of line that does not read as a change counts as never written, and `record` drops it; one that reads as a change is kept. Taken, and kept, as the owner answered on 10 December 2026 | a write that stopped halfway leaves just such a line, and refusing it would shut the person out of every day they ever counted; a whole change is never thrown away | refusing the whole file; keeping the cut line and writing after it |
 | Any other line that is not a change is refused, never repaired. Taken, and kept, as the owner answered on 10 December 2026 | as for the tally (`store`): a guess could drop the owner's changes without a word | skipping the lines that do not fit |
+| The history file is the tally file's path with its last extension made `.history`: `tally.json` keeps `tally.history`, `week.json` keeps `week.history`. A tally whose own name ends in `.history` is refused with `HistoryError`, since it would be its own history. Taken, for review | it is the owner's answer to open question 1 for `tally.json`, and the design's "found from the tally file's path" for any other name: each tally has its own history, beside it, with no second setting to keep in step | one `tally.history` per folder, whatever the tally is called |
+| A line reads as a change only when it holds exactly `at`, `name` and `by`, each as `record` would write it: a time with its offset, text, and a whole number other than zero. Taken, for review | the same test for what `record` refuses, what it drops at the end, and what `on_day` will refuse, so the three never disagree | reading any line that has the three keys |
 
 ## 6. Map
 
@@ -209,3 +211,16 @@ amount is, and three for `commands`, what a person types and sees
 for a day.
 
 affects: commands, look-back
+
+**Slice 2, remember each change with its time.** `Change`, `record`
+and `HistoryError` in `tally/history.py`, for lines 1, 2, 3, 7 and 9:
+each change is one line at the end of the history file, written as
+the owner chose, with its time cut to the second and its offset kept.
+`record` reads only the file's end, so a count costs one short write
+however long the history grows; a line cut inside a letter's bytes is
+a cut line like any other, and a name that cannot be written as
+UTF-8 is refused before the file is touched. The build settled where
+the history file is when the tally is not called `tally.json`, and
+what reads as a change (both under Decisions). `on_day` is slice 3's. The owner's
+wish to keep times in UTC, in [`../QUEUE.md`](../QUEUE.md), is not
+built: this slice keeps the offset, as the design still says.

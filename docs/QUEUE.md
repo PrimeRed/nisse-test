@@ -22,6 +22,10 @@ decision or a fix. Only open lines stay.
   is set, if the owner takes the open question of
   [`look-back`](modules/look-back.md); the walkthrough waits on it. To
   go with the `commands` slice above.
+- Two tally files that differ only in their last extension, as
+  `notes.json` and `notes.txt` in one folder, share one history, as
+  [`history`](modules/history.md) finds it. No one is known to keep
+  two such tallies; nothing refuses it yet.
 
 ## Defects
 
