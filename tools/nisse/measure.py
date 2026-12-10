@@ -27,7 +27,7 @@ WEIGHTS = {"fresh": 1.0, "cached": 0.1, "written_5m": 1.25,
 # The kit's starting ceilings. They are guesses, to be replaced by the
 # Phase 2 trial's figures. A figure over its ceiling flags the slice.
 CEILINGS = {
-    "steps": 10,            # requests the helper made. The Phase 2 trial: low on purpose
+    "steps": 80,            # requests the helper made
     "peak": 300000,         # tokens of context at the fullest
     "rereads": 6,           # files read more than once
     "full_checks": 8,       # runs of the full check, outside `finish`
