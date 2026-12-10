@@ -10,7 +10,7 @@ files: [walkthroughs/test_look_back.py]
 sources: [docs/sources/first-plan.md#looking-back]
 connectors: []
 done_check: python3 -m unittest walkthroughs.test_look_back
-review: false
+review: true
 slices:
   - {id: 1, kind: design, title: "the design of the look back", size: S, state: landed}
   - {id: 2, kind: build, title: "counting over two days and reading the first one back", size: S, state: todo}

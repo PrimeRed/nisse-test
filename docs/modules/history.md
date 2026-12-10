@@ -32,8 +32,8 @@ lines a person reads.
 ## 2. Behaviour
 
 A change is one name, how much its count went up or down, and the
-moment it happened: the day and the time to the second, with the
-offset from UTC that the machine's clock had then. What counts as the
+moment it happened: the day and the time to the second, kept in UTC,
+whatever offset the machine's clock had then. What counts as the
 amount, for a `remove` that stops at zero and for a `reset`, is open
 question 2. This design is written for its recommended answer; the
 other changes `Change` and the history's lines. A command that
@@ -52,15 +52,17 @@ never written. A last line with no end of line that does read as a
 change, as a person's own edit can leave, is kept whole, and the end
 of line is added before the next change.
 
-A day is a date on the calendar, as the clock that made each change
-read it: a change at 23:59 belongs to that day, one at 00:00 to the
-next.
+A day is a date on the calendar in the person's own time zone, which
+the caller gives: a change at 23:59 there belongs to that day, one at
+00:00 to the next. Each change of the day comes back with its time in
+that zone, so that it is shown in the person's local time.
 
 | Operation | Given | Gives |
 |---|---|---|
-| `record` | the tally's path and a change | the change, added at the end of the history file, which is made if there is none. A line cut off halfway is dropped first |
+| `record` | the tally's path and a change | the change, its time in UTC, added at the end of the history file, which is made if there is none. A line cut off halfway is dropped first |
 | `record` | something that is not a change: a name that is not text, an amount that is zero or not a whole number, a time with no offset | `HistoryError`; the history file is left as it was |
-| `on_day` | the tally's path and a day | that day's changes, in the order they were recorded |
+| `on_day` | the tally's path, a day and the person's time zone | that day's changes in that zone, in the order they were recorded, each with its time in that zone |
+| `on_day` | a day that is not a date, or a zone that is not a time zone | `HistoryError` |
 | `on_day` | a day with no changes, or a tally with no history file | an empty list |
 | `on_day` | a history file that ends in a line cut off halfway | the changes before it, as if it were not there |
 | `on_day` | a history file with a whole line that is not a change | `HistoryError`, naming the file and the line's number |
@@ -73,12 +75,14 @@ To be in `tally/history.py`:
   its offset, `name` is text, and `by` is a whole number other than
   zero, above it for an add.
 - `record(tally_path, change) -> None`
-- `on_day(tally_path, day) -> list[Change]`, where `day` is a
-  `datetime.date`.
+- `on_day(tally_path, day, zone) -> list[Change]`, where `day` is a
+  `datetime.date` and `zone` is the person's own time zone, a
+  `datetime.tzinfo`.
 - `HistoryError`, a `ValueError`.
 
-The caller gives the time of each change: `history` reads no clock.
-Turning what a person typed into a day is `commands`' work.
+The caller gives the time of each change and the person's time zone:
+`history` reads no clock and no setting of the machine. Turning what
+a person typed into a day is `commands`' work.
 
 ## 4. Acceptance
 
@@ -90,9 +94,8 @@ work and has no acceptance line or slice yet: the line about it in
 lines 1, 2, 3, 7 and 9; slice 3 covers lines 4, 5, 6 and 8.
 
 1. WHEN a change is recorded, the history file SHALL hold one more
-   line, with its name, its amount, its day and time to the second,
-   and the clock's offset from UTC. Proved by
-   `tests.test_history.Record`.
+   line, with its name, its amount, and its day and time to the
+   second in UTC. Proved by `tests.test_history.Record`.
 2. WHEN a change is recorded, the changes recorded before it SHALL be
    kept as they were. Proved by `tests.test_history.Record`.
 3. WHEN asked to record what is not a change, `record` SHALL raise
@@ -100,9 +103,10 @@ lines 1, 2, 3, 7 and 9; slice 3 covers lines 4, 5, 6 and 8.
    `tests.test_history.Record`.
 4. WHEN asked for one day, `on_day` SHALL give that day's changes as
    they were recorded, and no others, in the order they were
-   recorded. A change belongs to the date its own clock read: one at
-   23:59 to that day, one at 00:00 to the next, whatever its offset.
-   Proved by `tests.test_history.OneDay`.
+   recorded, each with its time in the person's time zone. A change
+   belongs to the date it falls on in that zone: one at 23:59 there
+   to that day, one at 00:00 to the next, whatever offset its own
+   clock had. Proved by `tests.test_history.OneDay`.
 5. WHEN asked for a day with nothing in it, or when there is no
    history file, `on_day` SHALL give an empty list, so that
    `commands` can say so plainly. Proved by `tests.test_history.OneDay`.
@@ -124,7 +128,10 @@ lines 1, 2, 3, 7 and 9; slice 3 covers lines 4, 5, 6 and 8.
 | Decision | Why | Considered |
 |---|---|---|
 | The caller gives the time; `history` reads no clock. Taken, and kept, as the owner answered on 10 December 2026 | its tests can give any day without waiting for one, and only `commands` reads the world outside (RULES) | reading the clock inside `record` |
-| A time keeps the clock's offset from UTC, and a day is the date as that clock read it. Taken, and to be changed, as the owner answered on 10 December 2026 | "Tuesday" is the person's Tuesday where they were, and a change never moves to another day later | times in UTC, with days in UTC |
+| Times are kept in UTC, and shown converted to the person's local time: a day is the date in the person's time zone, which the caller gives, and each change of it comes back in that zone. The owner's answer, 10 December 2026 | the owner's choice, over the clock's own offset | a time keeping the clock's offset, with the day as that clock read it; times in UTC, with days in UTC |
+| The person's time zone is a `datetime.tzinfo` that `on_day` is given, never one it finds or a default. Taken, for review | `history` reads nothing of the machine (RULES), and a day read in UTC by default would move a late change to the next day without a word | `on_day` reading the machine's zone; UTC when none is given |
+| A line whose time has another offset from UTC, as one written before this fix, still reads as a change, at the same moment. Taken, for review | a history kept so far, or a test's own lines, stay readable, and the moment is the same | refusing every line not in UTC |
+| `record` refuses a time that has no UTC a `datetime` can hold, in the first or last hours of the calendar. A line already kept whose time falls past the calendar's ends, in UTC or in the person's zone, is still a change, and on no day that can be asked. Taken, for review | no `datetime.date` can name its day, and a whole change already kept is never thrown away | an error from Python's own `datetime`; refusing such a line |
 | A change is added at the end, and the file is never written whole again. Taken, and kept, as the owner answered on 10 December 2026 | a count costs one short write however long the history grows | writing the whole history beside it and swapping, as `store` does |
 | A last line with no end of line that does not read as a change counts as never written, and `record` drops it; one that reads as a change is kept. Taken, and kept, as the owner answered on 10 December 2026 | a write that stopped halfway leaves just such a line, and refusing it would shut the person out of every day they ever counted; a whole change is never thrown away | refusing the whole file; keeping the cut line and writing after it |
 | Any other line that is not a change is refused, never repaired. Taken, and kept, as the owner answered on 10 December 2026 | as for the tally (`store`): a guess could drop the owner's changes without a word | skipping the lines that do not fit |
@@ -237,5 +244,18 @@ not a change is refused even when it lies on another day, so a
 broken history is never half read. The build settled that a day must
 be a `datetime.date` (under Decisions), and `on_day`, like `record`,
 refuses a tally whose name ends in `.history`. Days are still the
-clock's own, as Acceptance line 4 says: the owner's wish to keep
-times in UTC, in [`../QUEUE.md`](../QUEUE.md), is not built.
+clock's own, as Acceptance line 4 said then.
+
+**Fix 1f1d6f, times kept in UTC.** The owner chose times kept in UTC
+and shown in the person's local time over a choice taken for review.
+The cause: the design took each change's own clock as the measure of
+its day, so `record` wrote the offset as it was given, and `on_day`
+read the date as that offset had it. Now `record` writes the time in
+UTC, and `on_day` is given the person's time zone, picks the changes
+whose date in that zone is the day asked, and gives each back with
+its time there (Acceptance lines 1 and 4, corrected). The fix settled
+that the zone is given and never a default, that a line written with
+another offset still reads, and what a time at the calendar's ends
+does (under Decisions).
+
+affects: commands, look-back

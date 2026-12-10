@@ -9,10 +9,12 @@ Change = namedtuple("Change", ["at", "name", "by"])
 Change.__doc__ = """One change to a count.
 
 `at` is a datetime with its offset from UTC, `name` is text, and `by`
-is a whole number other than zero, above it for an add.
+is a whole number other than zero, above it for an add. The history
+keeps `at` in UTC.
 """
 
 _TAIL = 4096
+_UTC = datetime.timezone.utc
 
 
 class HistoryError(ValueError):
@@ -28,16 +30,23 @@ def record(tally_path, change):
     """
     path = _history_path(tally_path)
     _refuse_unless_change(change, path)
+    try:
+        change.at.astimezone(_UTC)
+    except OverflowError as error:
+        raise HistoryError(
+            f"not a change for {path}: {change.at!r} has no time in UTC "
+            f"that a datetime can hold") from error
     line = _line(change, path)
     with open(path, "ab+") as file:
         _mend_the_end(file)
         file.write(line)
 
 
-def on_day(tally_path, day):
+def on_day(tally_path, day, zone):
     """The changes of `day` in the history of the tally at `tally_path`.
 
-    A change belongs to the date its own clock read. They come in the
+    `day` is a date as read in `zone`, the person's own time zone, and
+    each change comes back with its time in `zone`. They come in the
     order they were recorded; with no history file there are none. A
     last line cut off halfway is passed over; any other line that is
     not a change is refused.
@@ -46,6 +55,10 @@ def on_day(tally_path, day):
     if (isinstance(day, datetime.datetime)
             or not isinstance(day, datetime.date)):
         raise HistoryError(f"not a day for {path}: {day!r}")
+    if (not isinstance(zone, datetime.tzinfo)
+            or datetime.datetime.combine(
+                day, datetime.time(), tzinfo=zone).utcoffset() is None):
+        raise HistoryError(f"not a time zone for {path}: {zone!r}")
     try:
         file = open(path, "rb")
     except FileNotFoundError:
@@ -59,14 +72,31 @@ def on_day(tally_path, day):
                     break
                 raise HistoryError(
                     f"{path}, line {number}: not a change")
-            if change.at.date() == day:
-                changes.append(change)
+            local = _in_zone(change.at, zone, path)
+            if local is not None and local.date() == day:
+                changes.append(change._replace(at=local))
     return changes
+
+
+def _in_zone(at, zone, path):
+    """`at` as read in `zone`, or None past the calendar's ends there.
+
+    Such a time falls on a day no `datetime.date` can name, so it is on
+    none of the days that can be asked for.
+    """
+    try:
+        return at.astimezone(zone)
+    except OverflowError:
+        return None
+    except ValueError as error:
+        raise HistoryError(
+            f"not a time zone for {path}: {zone!r}") from error
 
 
 def _line(change, path):
     """The change as its line in the history file, in bytes."""
-    text = json.dumps({"at": change.at.isoformat(timespec="seconds"),
+    at = change.at.astimezone(_UTC)
+    text = json.dumps({"at": at.isoformat(timespec="seconds"),
                        "name": change.name, "by": change.by},
                       ensure_ascii=False) + "\n"
     try:
@@ -140,7 +170,8 @@ def _change_of(line):
     """The change that `line`, as bytes, holds, or None if it is not one.
 
     A line is a change only when it is exactly what `record` would
-    write for it.
+    write for it, save that its time may have any offset from UTC, as
+    a line written before times were kept in UTC has.
     """
     try:
         item = json.loads(line.decode("utf-8"))
