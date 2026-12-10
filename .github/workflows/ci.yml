@@ -16,7 +16,5 @@ jobs:
         run: tools/nisse/nisse check
       - name: nisse done-checks
         run: tools/nisse/nisse done-checks
-      - name: trial switch
-        run: sh ci/trial-switch
       - name: full check
         run: python3 -m unittest discover
