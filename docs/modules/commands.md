@@ -1,6 +1,6 @@
 ---
 module: commands
-state: parked
+state: built
 approved: 2026-12-08
 kind: command
 phase: 1
@@ -110,6 +110,9 @@ Slice 1 covers lines 1, 2, 5, 6 and 7. Slice 2 covers lines 3 and 4.
 ## 7. Open questions
 
 ### Should the `Try:` line name the new `day` command too?
+
+Decided: `Try: add <name> [<n>], remove <name> [<n>], show, reset or day
+  <yyyy-mm-dd>`, by the owner, 10 December 2026.
 
 - `Try: add <name> [<n>], remove <name> [<n>], show, reset or day
   <yyyy-mm-dd>` (recommended): a person who types `day tuesday` sees how
