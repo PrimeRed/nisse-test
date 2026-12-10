@@ -127,7 +127,7 @@ lines 1, 2, 3, 7 and 9; slice 3 covers lines 4, 5, 6 and 8.
 | A time keeps the clock's offset from UTC, and a day is the date as that clock read it. Taken, and to be changed, as the owner answered on 10 December 2026 | "Tuesday" is the person's Tuesday where they were, and a change never moves to another day later | times in UTC, with days in UTC |
 | A change is added at the end, and the file is never written whole again. Taken, and kept, as the owner answered on 10 December 2026 | a count costs one short write however long the history grows | writing the whole history beside it and swapping, as `store` does |
 | A last line with no end of line that does not read as a change counts as never written, and `record` drops it; one that reads as a change is kept. Taken, and kept, as the owner answered on 10 December 2026 | a write that stopped halfway leaves just such a line, and refusing it would shut the person out of every day they ever counted; a whole change is never thrown away | refusing the whole file; keeping the cut line and writing after it |
-| Any other line that is not a change is refused, never repaired. Taken, for review | as for the tally (`store`): a guess could drop the owner's changes without a word | skipping the lines that do not fit |
+| Any other line that is not a change is refused, never repaired. Taken, and kept, as the owner answered on 10 December 2026 | as for the tally (`store`): a guess could drop the owner's changes without a word | skipping the lines that do not fit |
 
 ## 6. Map
 
