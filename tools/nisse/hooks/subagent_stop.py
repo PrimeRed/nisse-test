@@ -8,8 +8,11 @@ answer. `nisse finish` asks for the record and puts the review in the
 pull request. Any other subagent, and any other branch, it leaves
 alone. It never holds a subagent back.
 
-Claude Code gives it the subagent's name, its id and the path of its
-record, as JSON on its input. It leaves no file in the checkout (F19).
+Claude Code gives it the subagent's name, its id, its last message and
+the path of its record, as JSON on its input. A subagent may answer in
+text or hand its answer back with a tool call, which leaves its last
+message without text (F14): the record holds either. It leaves no
+file in the checkout (F19).
 """
 
 import runpy
@@ -31,10 +34,8 @@ def main():
     asked = cli.guarded(root)
     if not asked:
         return 0
-    answer = data.get("last_assistant_message")
-    if not isinstance(answer, str) or not answer.strip():
-        path = data.get("agent_transcript_path")
-        answer = review.answered(path if isinstance(path, str) else "")
+    answer = review.chosen(data.get("last_assistant_message"),
+                           data.get("agent_transcript_path"))
     review.keep(cli.scratch(), root, asked, data.get("agent_id"), answer)
     return 0
 

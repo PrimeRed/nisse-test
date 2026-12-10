@@ -80,21 +80,44 @@ def work(root, base="origin/main"):
         return paths(root, diff) or []
 
 
+HANDBACK = "SubagentHandback"   # The tool a subagent answers by (F14).
+
+
+def said(block):
+    """What one block of a subagent's message says: its text, or what
+    it hands back to its caller with `SubagentHandback`."""
+    if not isinstance(block, dict):
+        return ""
+    text = block.get("text") if block.get("type") == "text" else None
+    if block.get("type") == "tool_use" and block.get("name") == HANDBACK:
+        given = block.get("input")
+        text = given.get("message") if isinstance(given, dict) else None
+    return text if isinstance(text, str) else ""
+
+
 def answered(path):
-    """The reviewer's answer: what its record's last answer said."""
+    """The reviewer's answer: what its record's last answer said, in
+    text or handed back."""
     for entry in reversed(measure.read(path) if path else []):
         message = entry.get("message")
         if entry.get("type") != "assistant" or not isinstance(message, dict):
             continue
         content = message.get("content")
-        said = content if isinstance(content, str) else "".join(
-            block.get("text", "") for block in content
-            if isinstance(block, dict) and block.get("type") == "text"
-            and isinstance(block.get("text"), str)) \
-            if isinstance(content, list) else ""
-        if said.strip():
-            return said.strip()
+        told = content if isinstance(content, str) else "".join(
+            map(said, content)) if isinstance(content, list) else ""
+        if told.strip():
+            return told.strip()
     return ""
+
+
+def chosen(given, path):
+    """The answer a review is kept with: of what the hook was given as
+    the last message and what the record says, the first in the
+    reviewer's form, else the first that says anything."""
+    answers = [given.strip() if isinstance(given, str) else "",
+               answered(path if isinstance(path, str) else "")]
+    return next((one for one in answers if form(one)), None) or next(
+        (one for one in answers if one), "")
 
 
 FORM = re.compile(r"[#*\s]*(?:Findings: (\d+)|(No review:.*?))[*.\s]*")
