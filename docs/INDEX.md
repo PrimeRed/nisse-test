@@ -10,17 +10,17 @@ again.
 |---|---|---|---|---|---|
 | [`store`](modules/store.md) | library | built | 1 |  | 1 of 1 |
 | [`commands`](modules/commands.md) | command | built, to be looked over | 1 | `store` | 2 of 2 |
-| [`first-count`](modules/first-count.md) | walkthrough | approved | 1 | `store`, `commands` | 0 of 1 |
+| [`first-count`](modules/first-count.md) | walkthrough | built | 1 | `store`, `commands` | 1 of 1 |
 | [`history`](modules/history.md) | library | approved | 2 | `store`, `commands` | 1 of 3 |
 | [`look-back`](modules/look-back.md) | walkthrough | approved | 2 | `history`, `commands` | 1 of 2 |
 
 ## Now
 
-`first-count` 1: a first count, from an empty folder to the totals (build, S).
+`history` 2: remember each change with its time (build, S).
 
 ## Next
 
-`history` 2: remember each change with its time (build, S), once that has landed.
+`history` 3: show the changes of one day (build, S), once that has landed.
 
 ## Parked
 
