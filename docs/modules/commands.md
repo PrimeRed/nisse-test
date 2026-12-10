@@ -92,7 +92,7 @@ Slice 1 covers lines 1, 2, 5, 6 and 7. Slice 2 covers lines 3 and 4.
 | `main` is given its streams and its environment | its tests then run inside one process, in milliseconds | tests that start a new process each time |
 | Every command that changes a count prints the new count | the person sees at once that it worked, and what a mistyped name did | printing nothing |
 | The file's place comes from `TALLY_FILE` | a test and a walkthrough can each use a folder of their own | a `--file` option on every command |
-| `<n>` is written in the digits 0 to 9 alone, so `+1`, `1_000` and ` 1` are not understood; `05` is five. One of more than 4300 digits, which Python will not read, is not understood either. Taken, for review | what Python's `int` also takes would surprise a person reading the file | everything `int` accepts |
+| `<n>` is written in the digits 0 to 9 alone, so `+1`, `1_000` and ` 1` are not understood; `05` is five. One of more than 4300 digits, which Python will not read, is not understood either. Taken, and to be changed, as the owner answered on 10 December 2026 | what Python's `int` also takes would surprise a person reading the file | everything `int` accepts |
 | An empty `TALLY_FILE` counts as none set. Taken, for review | an empty path cannot be a file, and the default is what the person meant | refusing it as not understood |
 | A command that leaves the counts as they were writes no file: `remove` of a name never counted, and `reset` of an empty tally. Taken, for review | nothing changed, so there is nothing to keep, and no empty file appears where none was | writing the unchanged tally each time |
 
