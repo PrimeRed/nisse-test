@@ -167,6 +167,8 @@ Decided: What the counts lost, by the owner, 10 December 2026.
 - Decides: the owner
 
 ### What should a person type to see one day?
+
+Decided: `day 2026-12-08`, by the owner, 10 December 2026.
 - `day 2026-12-08` (recommended): one plain form, and never a doubt about which Tuesday
 - `day tuesday` for the last Tuesday, as well as a date: nearer the owner's words, and more to get wrong
 - `show 2026-12-08`: one command fewer to learn
