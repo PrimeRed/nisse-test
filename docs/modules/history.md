@@ -1,6 +1,7 @@
 ---
 module: history
-state: designed
+state: approved
+approved: 2026-12-10
 kind: library
 phase: 2
 order: 1
@@ -157,6 +158,8 @@ Decided: In `tally.history` beside `tally.json`, one line per change, as
 - Decides: the owner
 
 ### What should a day show for a `remove` that stopped at zero, and for a `reset`?
+
+Decided: What the counts lost, by the owner, 10 December 2026.
 - What the counts lost: `coffee -2` for `remove coffee 5` on a count of 2, and a line for each name a `reset` emptied (recommended): each line is a real change, so a day adds up
 - What was typed: `coffee -5`, and one line that says `reset`: as the person remembers it, but the lines no longer add up to the counts, and a change must then hold a line with no name or amount, so `Change` and the file's lines change too
 - Blocks the build: yes
