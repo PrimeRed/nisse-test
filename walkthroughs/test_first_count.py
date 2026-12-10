@@ -55,8 +55,9 @@ class FirstCount(unittest.TestCase):
     def test_each_step_runs_as_a_process_of_its_own(self):
         pids = [pid for pid, _, _, _ in self.seen]
         self.assertEqual(len(pids), len(STEPS))
+        # Each step has ended before the next starts, so the system may
+        # give a later step an id an earlier one had: they need not differ.
         self.assertNotIn(os.getpid(), pids)
-        self.assertEqual(len(set(pids)), len(STEPS))
 
     def test_the_folder_ends_with_tally_json_alone(self):
         self.assertEqual(os.listdir(self.folder), ["tally.json"])

@@ -1,6 +1,6 @@
 ---
 module: first-count
-state: approved
+state: built
 approved: 2026-12-08
 kind: walkthrough
 phase: 1
@@ -12,7 +12,7 @@ connectors: []
 done_check: python3 -m unittest walkthroughs.test_first_count
 review: false
 slices:
-  - {id: 1, kind: build, title: "a first count, from an empty folder to the totals", size: S, state: todo}
+  - {id: 1, kind: build, title: "a first count, from an empty folder to the totals", size: S, state: landed}
 ---
 
 # first-count: the walkthrough of phase 1
@@ -83,9 +83,9 @@ None.
 **Slice 1, a first count.** `walkthroughs/test_first_count.py`
 types the eight steps once, each with `python3 -m tally` in a
 process of its own in an empty folder, and three tests look at what
-was seen: the lines and exit codes, that there were eight processes
-with ids of their own, and that the folder ends with `tally.json`
-alone. All eight steps pass with `commands` as built; the whole
+was seen: the lines and exit codes, that there were eight processes,
+none of them the test's own, and that the folder ends with
+`tally.json` alone. All eight steps pass with `commands` as built; the whole
 walkthrough takes about 0.2 seconds. The build settled how acceptance 1
 is read: the table's column is what a person sees, which takes in
 the error stream, so a step's output must be exactly its lines and
