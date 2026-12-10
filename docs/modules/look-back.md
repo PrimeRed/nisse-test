@@ -89,7 +89,7 @@ Slice 2 covers all three.
 | Decision | Why | Considered |
 |---|---|---|
 | A new process for every step, as in `first-count`. Taken, and kept, as the owner answered on 10 December 2026, and only if the owner takes the recommended answer to the open question | that is how a person uses it, and it shows the changes live in the files and not in memory | calling `main` once for each step in one process, which the question's third answer would bring |
-| The two days are a Tuesday and a Thursday, and the empty day asked for is the Wednesday between them. Taken, for review | the owner asks for "Tuesday" at the end of the week; an empty day between two counted ones shows that nothing is said plainly even with counts on either side | two days in a row, with the empty day before the first |
+| The two days are a Tuesday and a Thursday, and the empty day asked for is the Wednesday between them. Taken, and kept, as the owner answered on 10 December 2026 | the owner asks for "Tuesday" at the end of the week; an empty day between two counted ones shows that nothing is said plainly even with counts on either side | two days in a row, with the empty day before the first |
 | It depends on `commands` as well as `history`. Taken, for review | it types `day`, which `commands` reads and prints | `history` alone, as the stub had it |
 | No step sits at midnight or crosses an offset. Taken, for review | those are corners of `history`, and its own tests try them | a step at 23:59 and one at 00:00 |
 
