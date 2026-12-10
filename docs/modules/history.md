@@ -145,6 +145,10 @@ lines 1, 2, 3, 7 and 9; slice 3 covers lines 4, 5, 6 and 8.
 ## 7. Open questions
 
 ### Where should the changes be kept, and how should they look?
+
+Decided: In `tally.history` beside `tally.json`, one line per change, as
+  `{"at": "2026-12-08T09:14:03+01:00", "name": "coffee", "by": 1}`, by
+  the owner, 10 December 2026.
 - In `tally.history` beside `tally.json`, one line per change, as `{"at": "2026-12-08T09:14:03+01:00", "name": "coffee", "by": 1}` (recommended): the tally file stays as it is, every name fits on its line, and a person can read both files
 - In the same second file, with plain lines as `2026-12-08 09:14:03 +1 coffee`: easier to read, but a name with odd characters in it could break a line
 - Inside the tally file, beside the counts: one file for everything, but its form changes, `store` must change with it, and every tally written so far must be read in a new way
