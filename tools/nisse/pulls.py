@@ -13,6 +13,9 @@ import plan
 import repo
 
 PAGES = 10      # The most calls for one commit's check runs.
+# A check that ended in one of these did not fail.
+PASSED = ("success", "skipped", "neutral")
+TOLD = 5        # The most failed checks a helper is told of by name.
 # Where GitHub Actions keeps a check run: a job of one workflow run.
 JOB = re.compile(r"https://github\.com/([\w.-]+/[\w.-]+)/actions/runs/(\d+)"
                  r"/job/\d+")
@@ -33,6 +36,25 @@ def shaped(one, name, branch):
             "head": head["sha"], "branch": branch,
             "state": "open" if one.get("state") == "open" else
             "merged" if one.get("merged_at") else "closed"}
+
+
+def failed(checked):
+    """The check runs that ended and did not pass."""
+    return [run for run in checked if run["status"] == "completed"
+            and run["conclusion"] not in PASSED]
+
+
+def tip(name, branch=repo.MAIN):
+    """The commit GitHub has for a branch, asked of its API, or
+    nothing where it has no such branch."""
+    try:
+        said = github.call(name, "GET", f"/git/ref/heads/{branch}")
+    except github.Refused as error:
+        if error.status not in (404, 409):      # 409: it holds nothing yet.
+            raise
+        return ""
+    held = said.get("object")
+    return plan.word(held.get("sha")) if isinstance(held, dict) else ""
 
 
 def of(name, branch, state="all"):
@@ -116,6 +138,7 @@ def runs(name, commit):
                        "status": run.get("status"),
                        "conclusion": run.get("conclusion"),
                        "id": run.get("id"),
+                       "ended": plan.word(run.get("completed_at")),
                        "run": int(job[2]) if ours else None})
     return shaped
 
@@ -128,11 +151,12 @@ def checks(name, pull):
     return {"conflicts": conflicts(about), "runs": runs(name, pull["head"])}
 
 
-def steps(name, commit, checked):
-    """The steps of the jobs that checked a commit, each with how it
-    ended. Only a job that is one of the commit's own check runs is
-    read, by way of the workflow run that check run names."""
-    found = []
+def jobs(name, commit, checked):
+    """The jobs that checked a commit, each as its id and its steps
+    with how they ended. Only a job that is one of the commit's own
+    check runs is read, by way of the workflow run that check run
+    names."""
+    found = {}
     for run in sorted({run["run"] for run in checked if run["run"]}):
         ids = {one["id"] for one in checked if one["run"] == run}
         for job in github.call(name, "GET", f"/actions/runs/{run}/jobs",
@@ -140,10 +164,45 @@ def steps(name, commit, checked):
             if not isinstance(job, dict) or job.get("id") not in ids \
                     or job.get("head_sha") != commit:
                 continue
-            found += [(plan.word(step.get("name")), step.get("conclusion"))
-                      for step in job.get("steps") or []
-                      if isinstance(step, dict)]
+            found[job["id"]] = [
+                (plan.word(step.get("name")), step.get("conclusion"))
+                for step in job.get("steps") or [] if isinstance(step, dict)]
     return found
+
+
+def steps(name, commit, checked):
+    """The steps of the jobs that checked a commit, each with how it
+    ended."""
+    return [step for held in jobs(name, commit, checked).values()
+            for step in held]
+
+
+def failures(name, commit, checked):
+    """The checks of a commit that failed, each in words for the
+    helper that is to mend it: the check, the step it failed at, and
+    the call that prints all it said. A log is named and never
+    copied: it would pass through the keeper."""
+    red = failed(checked)
+    held = jobs(name, commit, red[:TOLD])
+    lines = []
+    for run in red[:TOLD]:
+        at = [step for step, ended in held.get(run["id"], [])
+              if ended == "failure"]
+        lines.append(plan.clean(
+            f"the check `{run['name']}` failed"
+            + (f" at its step `{at[0]}`" if at else "")
+            + (f" (`gh api repos/{name}/actions/jobs/{run['id']}/logs` "
+               "prints all it said)" if run["run"] else "")))
+    return lines + [f"and {len(red) - TOLD} more checks failed"] * (
+        len(red) > TOLD)
+
+
+def reruns(name, checked):
+    """The calls that run a commit's failed jobs again: one for each
+    workflow run of this repository's that holds one."""
+    return [f"repos/{name}/actions/runs/{run}/rerun-failed-jobs"
+            for run in sorted({run["run"] for run in failed(checked)
+                               if run["run"]})]
 
 
 def merge(name, pull, title):
@@ -189,3 +248,9 @@ class Seen:
 
     def checks(self, pull):
         return checks(self.name, pull)
+
+    def failures(self, pull, checked):
+        return failures(self.name, pull["head"], checked)
+
+    def reruns(self, checked):
+        return reruns(self.name, checked)

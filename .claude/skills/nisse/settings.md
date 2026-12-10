@@ -12,8 +12,13 @@ codes such as "1a, 2c".
 last run had. `tools/nisse/nisse run open` takes every setting it is
 not given from there, so only what the owner changes is passed on.
 
-Show the settings in plain words, one to a line, then ask one
-question, with this sentence in it word for word:
+Show the settings in plain words, one to a line. The line for the
+count of modules also says how the run ends: once those modules are
+built, or their phase where the run stops at its end, it writes the
+designs one phase ahead, where it may design, and then closes. Name
+those modules: the next phase's that are still stubs, as
+`docs/INDEX.md` lists them. Then ask one question, with this
+sentence in it word for word:
 
 > Go is your word for everything this run does without you. It
 > starts helpers, and it merges each pull request whose checks pass
@@ -42,7 +47,7 @@ Each row is one question. `run open` takes the last column.
 
 | Setting | Answers, the recommended first | Give |
 |---|---|---|
-| Modules this run | 2 (recommended) · 1 · 3 · a number, typed. Each answer names the modules it would cover: the next ones that are not built, in the order of `docs/INDEX.md` | `modules=2` |
+| Modules this run | 2 (recommended) · 1 · 3 · a number, typed. Each answer names the modules it would cover: the next ones that are not built, in the order of `docs/INDEX.md`. The question adds that the run then writes the designs one phase ahead, where it may design | `modules=2` |
 | Stop at the end of the phase | yes (recommended) · no | `stop_at_phase_end=yes` |
 | May do, several | design · build · fix · pin · release · garden. All six are recommended. Six do not fit one question: ask design, build and fix in one, and pin, release and garden in the next, each answer with a line on what it is | `may_do=design,build` |
 | From the queue, several | the open defect lines of `docs/QUEUE.md`, each with its module: the first four, and the rest under "Other". Asked only when there is one. Recommended: none | `queue="<the line, whole>"` once for each line; for none, `queue=` |

@@ -7,6 +7,7 @@ defects it took from the queue.
 """
 
 import copy
+import hashlib
 import os
 import posixpath
 import re
@@ -19,9 +20,22 @@ import docs_check
 DESIGNED = ["designed", "approved", "building", "built"]
 SHELF = "docs/sources"
 SETTINGS, QUEUE = "docs/NISSE.md", "docs/QUEUE.md"
+# A defect line of the queue names its module first.
+DEFECT = r"([^\s:]+): \S"
 NUMBER = re.compile(r"[0-9]{1,9}")
 
 Slice = namedtuple("Slice", "module id kind title size state phase")
+# Two kinds of slice have no row in a module doc, so their id is a
+# word. A fix is named for the defect line of docs/QUEUE.md it puts
+# right, as `store-fix-3a9c1e`: it has landed once that line is gone.
+# The look over a module marked `review: true` whose design slice has
+# landed is `<module>-look`: it has landed once the mark is gone.
+FIX = re.compile(r"(.+)-fix-([0-9a-f]{6})")
+LOOK = "look"
+LOOKED = ("the look over its design, which another slice's work "
+          "affected")
+LOOKS = ("designed", "approved", "building", "built")
+FIXES = ("building", "built")
 
 
 def word(value):
@@ -47,6 +61,21 @@ def clean(text):
 def slug(one):
     """A slice's one name: its module and its id, as `commands-1`."""
     return f"{one.module}-{one.id}"
+
+
+def virtual(one):
+    """True for a fix or a look: a slice with no row in its doc."""
+    return isinstance(one.id, str)
+
+
+def mark(line):
+    """The short name of a defect line, the same wherever it is read."""
+    return hashlib.sha1(line.encode("utf-8")).hexdigest()[:6]
+
+
+def fixing(line):
+    """The name of the slice that puts a defect line right."""
+    return f"{line.partition(':')[0]}-fix-{mark(line)}"
 
 
 class Folder:
@@ -92,15 +121,21 @@ def front(path):
     return parse(Folder(path.parent).text(path.name))
 
 
+def items(text, section):
+    """The lines of one section of docs/QUEUE.md, each whole and on one
+    line."""
+    part = dict(docs_check.sections(text or "")).get(section, "")
+    return [" ".join(item.split("\n\n")[0].split())
+            for item in re.split(r"^[-*] +", docs_check.blank(
+                docs_check.FENCE, part), flags=re.M)[1:]]
+
+
 def defects(text):
     """The open defect lines of docs/QUEUE.md, each whole and on one
     line, as `<module>: <what is wrong>`."""
-    part = dict(docs_check.sections(text or "")).get("Defects", "")
     found = []
-    for item in re.split(r"^[-*] +", docs_check.blank(
-            docs_check.FENCE, part), flags=re.M)[1:]:
-        line = " ".join(item.split("\n\n")[0].split())
-        if re.match(r"[^\s:]+: \S", line) and line not in found:
+    for line in items(text, "Defects"):
+        if re.match(DEFECT, line) and line not in found:
             found.append(line)
     return found
 
@@ -143,11 +178,20 @@ class Module:
     def first(self):
         """The slice that comes next here: of those that have not landed,
         the first by phase, then id. A module to be looked over offers
-        its design slice before any other."""
+        its design slice before any other, and its look where that has
+        landed."""
         left = [one for one in self.slices if one.state != "landed"]
         if self.review:
-            left = [one for one in left if one.kind == "design"] or left
+            design = [one for one in left if one.kind == "design"]
+            if not design and self.state in LOOKS:
+                return self.look()
+            left = design or left
         return min(left, key=lambda one: (one.phase, one.id), default=None)
+
+    def look(self, state="todo"):
+        """The look over its design, which has no row of its own."""
+        return Slice(self.name, LOOK, "design", LOOKED, "S", state,
+                     self.phase)
 
     def deferred(self):
         return [one for one in self.slices if one.state == "deferred"]
@@ -196,6 +240,13 @@ class Module:
         if landed.kind == "design":
             return "designed" if blocked else "approved"
         return self.state
+
+    def deferring(self, deferred):
+        """A copy with each of those slices that is its own set aside."""
+        after = copy.copy(self)
+        after.slices = [one._replace(state="deferred") if one in deferred
+                        else one for one in self.slices]
+        return after
 
     def landing(self, landed):
         """A copy as it stands once `landed` has landed with no question
@@ -272,13 +323,14 @@ class Plan:
                 return f"`{name}` holds it back: that module {other.stuck()}"
         if self.loops(module):
             return "it depends on itself, by way of what it depends on"
-        if first.kind == "garden":      # Docs brought in line: always.
+        if first.kind in ("garden", "fix"):     # Taken in: always.
             return ""
         if first.kind == "design":
             if module.state != "stub" and not module.review:
                 return (f"its state is `{module.state}`, and a design slice "
                         "is for a stub")
-            if first.phase > self.phase + 1:
+            # Once every slice has landed, only a look is left to come.
+            if self.phase is not None and first.phase > self.phase + 1:
                 return (f"it is of phase {first.phase}, and designs are "
                         "written one phase ahead")
             for name, other in others:
@@ -303,11 +355,43 @@ class Plan:
         return ""
 
     def slice(self, name):
-        """The slice a name stands for, as `commands-1`, or nothing."""
+        """The slice a name stands for, as `commands-1`, or nothing. A
+        fix or a look is found too, as `todo` while it is still to do,
+        and as `landed` once it has been done."""
+        fix = FIX.fullmatch(word(name))
+        if fix and fix[1] in self.named:
+            module = self.named[fix[1]]
+            line = next((line for line in self.defects
+                         if line.startswith(f"{module.name}: ")
+                         and mark(line) == fix[2]), "")
+            return Slice(module.name, f"fix-{fix[2]}", "fix",
+                         line[len(module.name) + 2:], "S",
+                         "todo" if line else "landed", module.phase)
         module, _, number = word(name).rpartition("-")
+        if number == LOOK and module in self.named:
+            module = self.named[module]
+            if not module.review:
+                return module.look("landed")
+            first = module.first()
+            return first if first and virtual(first) else None
         return next((one for one in getattr(self.named.get(module),
                                             "slices", [])
                      if str(one.id) == number), None)
+
+    def fixes(self, lines):
+        """The fixes of those defect lines that the queue still holds,
+        each with why it cannot start yet, or nothing."""
+        found = []
+        for line in lines:
+            one = self.slice(fixing(line))
+            if not one or one.state != "todo":
+                continue
+            module = self.named[one.module]
+            found.append((one, self.why_not(module, one) if module.state
+                          in FIXES else f"its state is `{module.state}`, "
+                          "and a fix is for a module that is building or "
+                          "built"))
+        return found
 
     @property
     def now(self):

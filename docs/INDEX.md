@@ -20,7 +20,7 @@ again.
 
 ## Next
 
-Nothing more is ready after that.
+`commands` look: the look over its design, which another slice's work affected (design, S), once that has landed.
 
 ## Parked
 

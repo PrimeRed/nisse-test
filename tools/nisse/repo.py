@@ -3,14 +3,18 @@
 Every git command a run needs is run here: what `origin/main` holds,
 a slice's branch with its empty first commit, a helper's checkout of
 that branch, the commit and the push that finish a slice, and what a
-branch changed. Only `checkout` changes the files of a working tree,
-for `nisse begin`, and only `commit` and `push` add to a branch, for
-`nisse finish`.
+branch changed. Only `checkout` and `forward` change the files of a
+working tree, for a helper, and only `commit` and `push` add to a
+branch from one. What the keeper's commands write, they write in a
+working tree of their own (`aside`), and its checkout is left alone.
 """
 
+import contextlib
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 MAIN = "main"
@@ -111,27 +115,88 @@ class At:
         return sorted(found)
 
 
+def made(root, tree, parents, message):
+    """A commit of a tree on top of other commits, made with no
+    checkout. It is signed where this clone signs its commits:
+    `commit-tree` does not by itself."""
+    signs = git(root, "config", "--type=bool", "--get", "commit.gpgsign",
+                ok=(0, 1)).strip() == "true"
+    return git(root, "commit-tree", tree,
+               *(arg for parent in parents for arg in ("-p", parent)),
+               *["-S"] * signs, "-m", message).strip()
+
+
 def start(root, branch, message):
     """Make a slice's branch on GitHub: one commit that changes
     nothing, on top of main as GitHub has it. Gives the commit the
-    branch has. No file and no branch of this clone is touched."""
+    branch has. No file and no branch of this clone is touched. A
+    branch that an earlier pull request left behind, with nothing on
+    it that main lacks, is moved on to that commit."""
     base = sha(root, f"origin/{MAIN}")
-    tree = git(root, "rev-parse", f"{base}^{{tree}}").strip()
-    # Signed where this clone signs its commits: `commit-tree` does
-    # not by itself.
-    signs = git(root, "config", "--type=bool", "--get", "commit.gpgsign",
-                ok=(0, 1)).strip() == "true"
-    commit = git(root, "commit-tree", tree, "-p", base, *["-S"] * signs,
-                 "-m", message).strip()
+    commit = made(root, git(root, "rev-parse", f"{base}^{{tree}}").strip(),
+                  [base], message)
     try:
-        git(root, "push", "--quiet", "origin",
-            f"{commit}:refs/heads/{branch}")
+        send(root, commit, branch)
     except Failed:
         there = remote(root, branch)
         if not there:
             raise
         return there            # Made in the meantime: it is there.
     return commit
+
+
+def send(root, commit, branch):
+    """Put a commit on a branch of GitHub's, from no checkout. Nothing
+    there is overwritten: git refuses a push that would."""
+    git(root, "push", "--quiet", "origin", f"{commit}:refs/heads/{branch}")
+
+
+@contextlib.contextmanager
+def aside(root, commit):
+    """A working tree of its own at a commit, outside the checkout,
+    for as long as it is used. What is written there touches no file
+    and no branch of the checkout, and nothing of it is left."""
+    held = tempfile.mkdtemp(prefix="nisse-tree-")
+    folder = Path(held) / Path(root).resolve().name
+    try:
+        git(root, "worktree", "add", "--quiet", "--detach", str(folder),
+            commit)
+        yield folder
+    finally:
+        try:
+            git(root, "worktree", "remove", "--force", str(folder),
+                ok=range(256))
+            shutil.rmtree(held, ignore_errors=True)
+            git(root, "worktree", "prune", ok=range(256))
+        except Failed:
+            pass
+
+
+def tree(folder):
+    """The tree that a working tree's files make, as git would commit
+    them: everything there that git does not ignore."""
+    git(folder, "add", "-A")
+    return git(folder, "write-tree").strip()
+
+
+def forward(root, commit):
+    """Move the working tree and its branch on to a commit that was
+    made on top of where they are."""
+    git(root, "merge", "--quiet", "--ff-only", commit)
+
+
+def since(root, base, head=f"origin/{MAIN}"):
+    """What main has taken on since it was at `base`: each commit of
+    its own line, the newest first, with its first line. None when
+    main's history no longer holds `base`."""
+    if not sha(root, base):     # A clone may be younger than the run.
+        git(root, "fetch", "--quiet", "origin", base, ok=range(256))
+    if not sha(root, base) or git(root, "merge-base", base, head,
+                                  ok=(0, 1)).strip() != sha(root, base):
+        return None
+    listed = git(root, "log", "--first-parent", "--format=%H%x09%s",
+                 f"{base}..{head}")
+    return [tuple(line.split("\t", 1)) for line in listed.splitlines()]
 
 
 def checkout(root, branch):
