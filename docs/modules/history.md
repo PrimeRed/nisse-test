@@ -177,6 +177,9 @@ Decided: `day 2026-12-08`, by the owner, 10 December 2026.
 - Decides: the owner, for `commands`, which reads what is typed
 
 ### How should each change of a day read?
+
+Decided: `09:14 coffee +1`, one line each, in the order they happened,
+  by the owner, 10 December 2026.
 - `09:14 coffee +1`, one line each, in the order they happened (recommended): the time, the name and what changed, and nothing more
 - `09:14:03 coffee +1`, to the second: exact, but busier to read
 - `9:14 am coffee +1`, on a 12-hour clock
