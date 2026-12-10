@@ -188,6 +188,9 @@ Decided: `09:14 coffee +1`, one line each, in the order they happened,
 - Decides: the owner, for `commands`, which prints
 
 ### What should a day with nothing in it say?
+
+Decided: `Nothing counted on 2026-12-08.`, by the owner, 10 December
+  2026.
 - `Nothing counted on 2026-12-08.` (recommended): the same words as an empty tally, with the day
 - `No changes on 2026-12-08.`
 - Blocks the build: no
