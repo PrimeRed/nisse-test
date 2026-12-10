@@ -14,17 +14,25 @@ import re
 
 import docs_check
 import github
+import measure
 import plan
 
 LABEL = "nisse-run"
-EVENTS = ["opened", "started", "pr", "flagged", "sent_back", "rerun",
+EVENTS = ["opened", "started", "pr", "flagged", "reviewed", "sent_back",
+          "rerun",
           "landed", "deferred", "parked", "blocked", "recovered", "taken",
-          "stop", "closed"]
+          "stop", "publishing", "closed"]
 # The entries that only their own subcommand writes.
-OWN = {"opened": "run open", "pr": "finish", "taken": "run take",
+OWN = {"opened": "run open", "pr": "finish", "flagged": "finish",
+       "parked": "park", "blocked": "blocked", "taken": "run take",
        "closed": "run close"}
-# What an entry must name. The rest of the list is fixed as it is built.
-NEEDS = {"started": ["slice", "session", "title"], "landed": ["slice"]}
+# What the analyst's look answers: go on with the run, or close it.
+LOOKED = ("carry_on", "close")
+# What an entry must name.
+NEEDS = {"started": ["slice", "session", "title"], "landed": ["slice"],
+         "sent_back": ["slice", "commit"], "rerun": ["slice", "commit"],
+         "recovered": ["slice", "session", "title"],
+         "deferred": ["slice", "why"], "reviewed": ["answer", "why"]}
 FIELD = "Give each field once, as `name=value`, in quotes when the value " \
         "has a space"
 FENCE = re.compile(r"^```json[ \t]*\n(.*?)\n```[ \t]*$", re.M | re.S)
@@ -116,6 +124,9 @@ class Run:
         self.settings = settings if (
             self.keeper and isinstance(settings, dict)
             and not check(settings)) else None
+        # The project's figures from its closed runs, for the flag.
+        carried = held.get("per_line")
+        self.per_line = carried if isinstance(carried, dict) else {}
 
 
 class Issues:
@@ -217,12 +228,28 @@ def bare(entry):
             if name not in ("at", "by")}
 
 
+def proposals(entry):
+    """The analyst's proposals a `closed` entry holds, as `nisse run
+    close` wrote them: lines for the queue, and changes to ask the
+    owner about."""
+    held = entry.get("proposals")
+    held = held if isinstance(held, dict) else {}
+    return {name: [plan.clean(one) for one in held[name]
+                   if isinstance(one, str)]
+            if isinstance(held.get(name), list) else []
+            for name in ("queue", "ask")}
+
+
 def say(entry):
-    """An entry as a line a person can read."""
+    """An entry as a line a person can read. What a field holds as a
+    table, figures or medians, is in the JSON line alone."""
     parts = [str(entry[name]) for name in ("slice", "reason")
              if name in entry]
-    parts += [f"{name} {value}" for name, value in bare(entry).items()
-              if name not in ("event", "slice", "reason")]
+    parts += [f"{name} " + (", ".join(map(str, value))
+                            if isinstance(value, list) else str(value))
+              for name, value in bare(entry).items()
+              if name not in ("event", "slice", "reason")
+              and not isinstance(value, dict)]
     return plan.clean(entry["event"] + (": " + ", ".join(parts)) * bool(parts))
 
 
@@ -232,12 +259,24 @@ def write(repo, number, entry):
         "body": f"{say(entry)}\n```json\n{json.dumps(entry)}\n```{SIGNED}"})
 
 
+def handed(body, keeper):
+    """A run's body with another keeper written in: the first fenced
+    block, and nothing else of it, changes."""
+    held = fenced(body)
+    text = plan.word(body).replace("\r\n", "\n")
+    if not held:
+        return text
+    return FENCE.sub(lambda _: "```json\n" + json.dumps(
+        dict(held, keeper=keeper), indent=1) + "\n```", text, count=1)
+
+
 def entry(event, pairs, project):
     """The entry `nisse log` was asked for, and what is wrong with the
     asking: a list of (rule, fix)."""
     if event not in EVENTS or event in OWN:
-        rule = (f"an `{event}` entry is written by `nisse {OWN[event]}`, "
-                "and by nothing else" if event in OWN else
+        rule = (f"{'an' if event[:1] in 'aeiou' else 'a'} `{event}` entry "
+                f"is written by `nisse {OWN[event]}`, and by nothing else"
+                if event in OWN else
                 f"`{plan.clean(event)}` is no event of a run" if event else
                 "it was not told which event to log")
         return None, [(rule, "Log one of " + ", ".join(
@@ -257,6 +296,11 @@ def entry(event, pairs, project):
         elif name == "cost" and not COST.fullmatch(text):
             wrong.append((f"`cost` is `{text}`", "Give the cost in dollars "
                           "as a plain number, as `cost=4.20`"))
+        elif name == "answer" and event == "reviewed" \
+                and text not in LOOKED:
+            wrong.append((f"`answer` is `{text}`", "Give what the analyst "
+                          "answered: `answer=carry_on` to go on with the "
+                          "run, or `answer=close` to close it"))
         elif name == "slice" and not project.slice(text):
             wrong.append((f"`slice` is `{text}`, and no module doc has "
                           "such a slice", "Name the slice by its module "
@@ -383,8 +427,10 @@ def settle(pairs, before, modules, defects):
         problems
 
 
-def open_issue(repo, name, keeper, settings):
-    """Open a run's issue, with its label, and give it back."""
+def open_issue(repo, name, keeper, settings, per_line=None):
+    """Open a run's issue, with its label, and give it back. `per_line`
+    is the cost per changed line of the project's newest landings, by
+    size, which the flag's medians stand on."""
     try:
         github.call(repo, "GET", f"/labels/{LABEL}")
     except github.Refused as error:
@@ -397,7 +443,9 @@ def open_issue(repo, name, keeper, settings):
         except github.Refused as error:
             if error.status != 422:     # Made in the meantime: it is there.
                 raise
-    held = json.dumps({"keeper": keeper, "settings": settings}, indent=1)
+    held = json.dumps(dict({"keeper": keeper, "settings": settings}, **(
+        {"per_line": per_line, "medians": measure.medians(per_line)}
+        if per_line else {})), indent=1)
     return github.call(repo, "POST", "/issues", {
         "title": f"{name}: nisse run", "labels": [LABEL],
         "body": f"The log of one run of the nisse on {name}. Each comment "

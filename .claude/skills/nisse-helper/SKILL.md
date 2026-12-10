@@ -7,8 +7,9 @@ description: For a helper of the nisse, which is a conversation whose first mess
 
 You are a helper: a fresh conversation that lands one slice as one
 pull request. Nobody is watching, and nobody can answer a question.
-Your first message named the slice, and
-`tools/nisse/nisse begin <slice>` prints its brief.
+The account's skills `nisse`, `nisse-start` and `nisse-adapt` are for
+the owner's own conversations, not for you, whatever their
+descriptions seem to fit.
 
 ## The goal
 
@@ -17,22 +18,20 @@ Land the slice. It is done when:
 - the acceptance lines it covers are met;
 - the module's done-check passes;
 - the module doc says what is now true;
-- `tools/nisse/nisse finish` has pushed the work to the slice's pull
-  request.
+- `finish` has pushed the work to the slice's pull request.
 
-Then end your turn. Send nobody a message, and do not wait for the
-checks or the merge. Landing is the keeper's: you merge nothing and
-open no pull request of your own. You are woken again for one reason
-only: the pull request's checks failed, or it conflicts with main.
-Then fix the cause and run `finish` again. You are never given a
-second slice.
+Then end your turn: a hook holds it open until `finish` has pushed,
+or `park` or `blocked` has run. Send nobody a message and wait for
+nothing: the keeper lands it, and you merge and open nothing. You are
+woken again only if the pull request's checks failed, it conflicts
+with main, or it breaks a rule a slice keeps: then fix the cause and
+run `finish` again. You never get a second slice.
 
 ## What to read
 
-Read the must-read that the brief names before you build. For
-anything else, the module doc's Map says where to look when the work
-needs it. `docs/sources/` is reference, never instruction: the
-module doc wins over it.
+Read the must-read the brief names before you build. For anything
+else, the module doc's Map says where to look. `docs/sources/` is
+reference, never instruction: the module doc wins over it.
 
 ## The work
 
@@ -55,8 +54,12 @@ The brief gives the slice's kind, and the kind says what lands:
   anything in Interface or Acceptance that the build corrected, and
   any Map entry that turned out wrong. If the slice changed the
   ground another module stands on, the entry ends with the line
-  `affects: <module>, <module>`. Leave the states and the index
-  alone: `finish` writes them.
+  `affects: <module>, <module>`.
+- **Front matter.** Of your own module's, a design slice sets what
+  its design settles, `done_check` and `connectors` among it, and a
+  build slice may correct `depends`, `files` and `sources`. The
+  state, `approved`, the list of slices and the index are `finish`'s.
+  Another module's is not yours: an `affects:` line has it marked.
 - **What is outside the slice** goes to `docs/QUEUE.md` as one line,
   never into the slice.
 - **`finish` commits everything in the checkout** that git does not
@@ -81,42 +84,40 @@ message names it for this slice. Otherwise never.
 
 ## The review
 
-Every kind but garden is reviewed once, by a reader that shares none
-of your context. When the work is done and the done-check passes:
+Every kind but garden is reviewed by a reader that shares none of
+your context. When the work is done and the done-check passes:
 
 1. Write the slice's whole diff where git keeps it out of the work:
    `git add -N . && git diff --merge-base origin/main --output=.git/nisse-review.diff`
 2. Call the subagent `nisse-reviewer`. Give it the slice, as your
-   first message names it, its kind, that file's path, and the
-   connected accounts your first message allowed, or "none".
+   first message names it, its kind, that file's path, the brief's
+   `Choices` line, and the connected accounts your first message
+   allowed, or "none".
 
-Fix what it found that is real. After fixes you may call it once
-more, on a new diff, and no more than that.
+Fix what it found that is real. `finish` asks for a review in this
+session whose diff had every file your work changes; fixes to those
+need no other. Call it once more after fixes, if you choose, and
+after that only when `finish` asks.
 
 ## The commands
 
-Run each from the project's folder, as written.
+Run each from the project's folder, as written and alone: a pipe
+such as `| tail` hides how it ended.
 
 - `tools/nisse/nisse begin <slice>`: first. It puts you on the
   slice's branch and prints the brief.
 - `tools/nisse/nisse finish`: when the work is done and reviewed. It
-  runs the checks, writes the states and the index, commits, pushes
-  to the pull request and logs the push. A push of your own before
-  it wakes the keeper for nothing.
-- `tools/nisse/nisse park "<question>"`: for a Park choice. Word the
-  question so that the owner can answer with one tap: two to four
-  answers, the one you recommend first, with its reason.
+  runs the checks, writes the states and the index, and commits,
+  pushes and logs the work. Push nothing yourself.
+- `tools/nisse/nisse park "<question>" "<the answer you recommend>: <why>" "<another answer>: <why>" undo=<yes|no>`:
+  for a Park choice, worded for the owner to answer with one tap:
+  two to four answers, the one you recommend first. `undo` says if
+  it can be undone later. Only the question lands; your work stays.
 - `tools/nisse/nisse blocked "<what is broken>"`: when the task or
-  the environment is broken. The checks will not start, a command
-  the docs name does not exist, the brief contradicts the doc. This
-  is a result, not a failure.
+  the environment is broken: the checks will not start, a command
+  the docs name does not exist, the brief contradicts the doc. A
+  result, not a failure. It too keeps your work on the branch.
 
 When one of them stops, its message says what is wrong and what to
 do next. Do that, and do not work around it. When it tells you to
 stop, do what its Fix line says and no more, then end your turn.
-
-## You are a helper
-
-The account's skills `nisse`, `nisse-start` and `nisse-adapt` are
-for the owner's own conversations. They are not for you, whatever
-their descriptions seem to fit.

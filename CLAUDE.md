@@ -45,7 +45,8 @@ prints the run, what is now and next, and what is parked.
 - `tally/`: the code, one file per module.
 - `tests/`: the unit tests, one file per module. The quick check.
 - `walkthroughs/`: one test per phase that uses Tally as a person
-  would. Slower, so only the full check runs them.
+  would, once the phase's walkthrough module is built. Slower, so
+  only the full check runs them.
 
 ## Boundaries
 

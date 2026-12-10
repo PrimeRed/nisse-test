@@ -120,8 +120,10 @@ OTHER = ("of another module's a slice sets only `review: true`, by an "
 ADDED = ("a slice adds no module: the plan's modules change only with the "
          "owner present, through start or adapt")
 WAITS = ("only the owner gives that leave: such a design lands as "
-         "`designed`, with a question that blocks the build open for the "
-         "owner")
+         "`designed`, with a question open for the owner that blocks the "
+         "build and names the account in backticks")
+PARKS = ("a parking changes its module's doc and the index, and of the "
+         "doc's front matter the state alone: `nisse park` writes it")
 ANSWER = ("only the owner's answer to its open questions takes a module on "
           "from there, written by `nisse answer`")
 
@@ -145,13 +147,22 @@ def recut(before, after, one):
     return bool(was and now and rows(was) != rows(now))
 
 
+def unnamed(module, accounts):
+    """Those of the accounts that no open question of the module asks
+    the owner for: one that blocks the build and names the account in
+    backticks. `nisse answer` finds the account by that name, and
+    takes it out again when the owner says no."""
+    return [name for name in accounts if not any(
+        f"`{name}`" in title for title in module.blocking())]
+
+
 def unasked(before, after, one):
     """The accounts a design slice names and does not leave to the
-    owner: its module is not `designed`, or no question blocks its
-    build."""
-    module = after.named.get(one.module)
-    held = module and module.state == "designed" and module.blocking()
-    return [] if held else asked(before, after, one)
+    owner: its module is not `designed`, or no question that blocks
+    its build asks for the account."""
+    module, new = after.named.get(one.module), asked(before, after, one)
+    return unnamed(module, new) if module and module.state == "designed" \
+        else new
 
 
 def answered(before, after, one):
@@ -195,6 +206,39 @@ def diff(root, head, one):
     return rules, paths
 
 
+def parking(root, head, one):
+    """What the diff of a parking may not hold, as rules. A parking is
+    what `nisse park` pushed: its module's doc with the state `parked`
+    and the question open, the index, and nothing of the slice's
+    work."""
+    try:
+        fork, paths = repo.changed(root, head)
+    except repo.Unrelated as error:
+        return [f"{error}, so what it changes cannot be told"]
+    before, after = plan.read(repo.At(root, fork)), plan.read(
+        repo.At(root, head))
+    was, now = before.named.get(one.module), after.named.get(one.module)
+    name, rules = plan.clean(one.module), []
+
+    def rest(module):
+        return {key: value for key, value in module.fields.items()
+                if key != "state"}
+
+    more = [path for path in paths
+            if path not in (getattr(was, "file", ""), "docs/INDEX.md")]
+    if more:
+        rules.append(f"it parks `{name}` and changes {listed(more)} too, "
+                     f"and {PARKS}")
+    if not was or not now or rest(was) != rest(now):
+        rules.append(f"it parks `{name}` and changes more of its front "
+                     f"matter than the state, and {PARKS}")
+    if not now or now.state != "parked" or not now.questions():
+        rules.append(f"the docs of its head commit do not say that `{name}` "
+                     "is parked with a question open, which `nisse park` "
+                     "writes")
+    return rules
+
+
 def unproved(name, head, checked):
     """The steps a green run must hold that the run on this commit
     does not: each must be there by its name, and have passed."""
@@ -202,15 +246,20 @@ def unproved(name, head, checked):
     return [step for step in STEPS if (step, "success") not in steps]
 
 
-def refusals(root, name, head, one, checked):
+def refusals(root, name, head, one, checked, parks=False):
     """The rules of the gate that a commit may fail though its checks
     are green, one line for each it does fail. `one` is the slice as
     main has it, and `checked` the commit's check runs. With no slice,
     for what start or adapt wrote with the owner present, only the
-    steps of CI are asked for."""
-    rules = diff(root, head, one)[0] if one else []
+    steps of CI are asked for. With `parks`, the commit is one that
+    `nisse park` logged: it parks the slice's module and lands nothing
+    of the slice."""
+    if parks:
+        rules = parking(root, head, one)
+    else:
+        rules = diff(root, head, one)[0] if one else []
     after = one and plan.read(repo.At(root, head)).slice(plan.slug(one))
-    if one and (not after or after.state != "landed"):
+    if one and not parks and (not after or after.state != "landed"):
         rules.append(f"the docs of its head commit do not say that "
                      f"{plan.slug(one)} has landed, which `nisse finish` "
                      "writes")
@@ -232,9 +281,29 @@ class Seen(pulls.Seen):
         super().__init__(name)
         self.root = root
 
-    def refused(self, pull, one, checked):
+    def refused(self, pull, one, checked, parks=False):
         repo.fetch(self.root, pull["branch"])
-        return refusals(self.root, self.name, pull["head"], one, checked)
+        return refusals(self.root, self.name, pull["head"], one, checked,
+                        parks)
+
+    def strays(self, base, merges):
+        """What main has taken on since the run opened that is no
+        landing of the run, in words, or nothing. `base` is the commit
+        main had then, and `merges` the commits that `nisse land`
+        logged for what it merged. With no `base` nothing is watched:
+        a run that an older kit opened did not note it."""
+        if not base:
+            return ""
+        found = repo.since(self.root, base)
+        if found is None:
+            return (f"it no longer holds {plan.clean(base)[:7]}, the "
+                    "commit it had when the run opened")
+        strays = [one for one in found if one[0] not in merges]
+        if not strays:
+            return ""
+        commit, subject = strays[-1]        # The first that came.
+        return plan.clean(f"the commit {commit[:7]} ({subject[:80]})") + (
+            f" and {len(strays) - 1} after it" if len(strays) > 1 else "")
 
 
 def brought(root, head, logged):
