@@ -12,7 +12,7 @@ again.
 | [`commands`](modules/commands.md) | command | built, to be looked over | 1 | `store` | 2 of 2 |
 | [`first-count`](modules/first-count.md) | walkthrough | approved | 1 | `store`, `commands` | 0 of 1 |
 | [`history`](modules/history.md) | library | approved | 2 | `store`, `commands` | 1 of 3 |
-| [`look-back`](modules/look-back.md) | walkthrough | designed | 2 | `history`, `commands` | 1 of 2 |
+| [`look-back`](modules/look-back.md) | walkthrough | approved | 2 | `history`, `commands` | 1 of 2 |
 
 ## Now
 

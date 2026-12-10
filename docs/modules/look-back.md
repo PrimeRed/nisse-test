@@ -1,6 +1,7 @@
 ---
 module: look-back
-state: designed
+state: approved
+approved: 2026-12-10
 kind: walkthrough
 phase: 2
 order: 2
@@ -110,6 +111,10 @@ Slice 2 covers all three.
 ## 7. Open questions
 
 ### How should the test set the day and time of each count?
+
+Decided: `commands` takes the time from `TALLY_NOW`, as
+  `TALLY_NOW=2026-12-08T09:14:03+01:00`, when it is set, and reads the
+  clock when it is not, by the owner, 10 December 2026.
 - `commands` takes the time from `TALLY_NOW`, as `TALLY_NOW=2026-12-08T09:14:03+01:00`, when it is set, and reads the clock when it is not (recommended): every step stays a real process, as for a person, in the same way a test already sets `TALLY_FILE`; a person who never sets it sees nothing change
 - The test writes the first day's changes into the history file itself, and counts only the second day through Tally: nothing new in `commands`, but the first day is never counted the way a person counts
 - The test runs `commands` inside its own process and hands it a clock: nothing new to type, but the steps no longer run as a person runs them, as `first-count`'s do
