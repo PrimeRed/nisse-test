@@ -29,7 +29,8 @@ The caller gives the path.
 ## 2. Behaviour
 
 A tally is names, each a piece of text, mapped to whole numbers
-above zero.
+above zero. In the file, a whole number may be written with a point
+or an exponent, as `3.0` or `1e2`; `load` gives it as `3` or `100`.
 
 | Operation | Given | Gives |
 |---|---|---|
@@ -78,6 +79,7 @@ In [`tally/store.py`](../../tally/store.py):
 | JSON, one name per line, in order | a person can read it, and two saves of one tally give the same file (D2) | a database file; JSON on a single line |
 | Write beside the file, then swap | a failure halfway leaves the old counts whole | writing over the file in place |
 | What is not a tally is refused, never repaired | a guess could lose the owner's counts without a word | dropping the entries that do not fit |
+| A whole number written as `3.0` in the file is read as `3`; `save` still takes only whole numbers that are `int`s. Taken, for review | `3.0` is a whole number, and a person or another program may write it so; in code, a float is a mistake that should show where it is made | refusing `3.0` as before; letting `save` take `3.0` too |
 | `save` refuses what `load` would refuse | the mistake shows where it is made, before a file is written that cannot be read back | checking on `load` alone |
 
 ## 6. Map
@@ -96,3 +98,15 @@ None.
 8 December 2026, with six tests. The build settled two things the
 design had left open: names are written in order, and `save` checks
 the tally before it writes.
+
+**fix-15297c, 10 December 2026.** A count written in the file as
+`3.0` (or `1e2`) was refused as not a whole number. Cause: the JSON
+reader gives any number written with a point or an exponent as a
+float, and the check took only an `int`. Now `load` reads a whole one
+exactly from its text, as an `int`, so `3.0` is `3` and
+`12345678901234567.0` keeps every digit; `1.5`, `0.0`, `-2.0`, `NaN`
+and one with more digits than Python reads in a plain number are
+refused. Proved by
+`tests.test_store.Load.test_a_whole_number_written_with_a_point_is_a_count`,
+`tests.test_store.Load.test_a_large_count_with_a_point_is_read_exactly`
+and `tests.test_store.Load.test_a_count_with_a_point_is_refused_unless_whole_and_above_zero`.

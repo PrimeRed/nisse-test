@@ -1,7 +1,9 @@
 """store: the tally file. See docs/modules/store.md."""
 
+import decimal
 import json
 import os
+import sys
 
 
 class StoreError(ValueError):
@@ -15,7 +17,7 @@ def load(path):
     """
     try:
         with open(path, encoding="utf-8") as file:
-            counts = json.load(file)
+            counts = json.load(file, parse_float=_whole_as_int)
     except FileNotFoundError:
         return {}
     except ValueError as error:
@@ -42,6 +44,22 @@ def save(path, counts):
         if os.path.exists(beside):
             os.unlink(beside)
         raise
+
+
+def _whole_as_int(text):
+    """Read a number written with a point or an exponent, as `3.0`.
+
+    A whole one is a count like any other, so it is given as an int,
+    read exactly from the text. Any other, or one with more digits
+    than Python reads in a number written without a point, stays a
+    float, for the check to refuse.
+    """
+    number = decimal.Decimal(text)
+    limit = getattr(sys, "get_int_max_str_digits", lambda: 0)()
+    if number == number.to_integral_value() and (
+            not limit or number.adjusted() < limit):
+        return int(number)
+    return float(text)
 
 
 def _refuse_unless_tally(counts, path):

@@ -31,8 +31,6 @@ decision or a fix. Only open lines stay.
 
 Each line names its module: `- <module>: <what is wrong>`.
 
-- store: a count written as `3.0` is refused, though it is a whole
-  number.
 - commands: a tally file that cannot be opened at all (a folder, or
   no permission) ends in a Python traceback, not a line and exit 1.
 - commands: the owner would change a choice taken for review, "`<n>` is
