@@ -9,19 +9,14 @@ decision or a fix. Only open lines stay.
 - Sending the counts to a spreadsheet, and counting for more than
   one person: the owner's notes, under
   [Someday](sources/first-plan.md#someday). No module yet.
-- `commands` has no slice that calls `history`: recording each change
-  and a command to show one day, as [`history`](modules/history.md)
-  is designed. It must also settle whether a change is recorded before
-  or after the tally is saved, and what the person sees when the
-  record fails. No slice yet.
+- `commands` has no slice for lines 8 to 12 of its Acceptance, and
+  line 5's `Try:` line with `day` in it: recording each change, the
+  `day` command and `TALLY_NOW`, as its look wrote them. A built
+  module's lines must name tests that exist, so they wait for a
+  build slice in its front matter. No slice yet.
 - `history` still says `depends: [store, commands]`, though as
-  designed it calls neither and `commands` calls it; `commands` does
-  not yet name `history` among its own. To be put right with the
-  `commands` slice above.
-- `commands` would read the time of a count from `TALLY_NOW` when it
-  is set, if the owner takes the open question of
-  [`look-back`](modules/look-back.md); the walkthrough waits on it. To
-  go with the `commands` slice above.
+  designed it calls neither and `commands` calls it. To be put right
+  in `history`'s own doc.
 - Two tally files that differ only in their last extension, as
   `notes.json` and `notes.txt` in one folder, share one history, as
   [`history`](modules/history.md) finds it. No one is known to keep
