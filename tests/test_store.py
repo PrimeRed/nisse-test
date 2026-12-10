@@ -40,6 +40,27 @@ class Load(InAFolder):
                     store.load(self.path)
                 self.assertIn(self.path, str(refused.exception))
 
+    def test_a_whole_number_written_with_a_point_is_a_count(self):
+        self.write('{"coffee": 3.0, "boxes": 12, "tea": 1e2}')
+        counts = store.load(self.path)
+        self.assertEqual(counts, {"coffee": 3, "boxes": 12, "tea": 100})
+        self.assertIs(type(counts["coffee"]), int)
+        self.assertIs(type(counts["tea"]), int)
+
+    def test_a_large_count_with_a_point_is_read_exactly(self):
+        self.write('{"coffee": 12345678901234567.0}')
+        self.assertEqual(store.load(self.path),
+                         {"coffee": 12345678901234567})
+
+    def test_a_count_with_a_point_is_refused_unless_whole_and_above_zero(self):
+        for text in ('{"coffee": 0.0}', '{"coffee": -2.0}',
+                     '{"coffee": 1e999999999}', '{"coffee": NaN}'):
+            with self.subTest(text):
+                self.write(text)
+                with self.assertRaises(store.StoreError) as refused:
+                    store.load(self.path)
+                self.assertIn(self.path, str(refused.exception))
+
 
 class Save(InAFolder):
 
