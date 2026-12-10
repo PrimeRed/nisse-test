@@ -1,0 +1,13 @@
+#!/bin/sh
+# The nisse's Phase 2 trial forces one red check here, on purpose.
+# ci/RED names the one branch whose checks fail while the file is
+# there. Every other branch, and main, passes this step.
+branch="${GITHUB_HEAD_REF:-}"
+if [ -e ci/RED ] && [ -n "$branch" ] && [ "$(cat ci/RED)" = "$branch" ]; then
+  echo "ERROR ci/RED names the branch $branch."
+  echo "The nisse's Phase 2 trial set this switch to make this one slice's"
+  echo "checks fail once. Nothing else is wrong with the slice. The fix is"
+  echo "to delete the file ci/RED in this slice, then finish again."
+  exit 1
+fi
+echo "trial switch: off for this branch"
