@@ -9,22 +9,22 @@ again.
 | Module | Kind | State | Phase | Depends on | Slices landed |
 |---|---|---|---|---|---|
 | [`store`](modules/store.md) | library | built | 1 |  | 1 of 1 |
-| [`commands`](modules/commands.md) | command | built, to be looked over | 1 | `store` | 2 of 2 |
+| [`commands`](modules/commands.md) | command | parked, to be looked over | 1 | `store` | 2 of 2 |
 | [`first-count`](modules/first-count.md) | walkthrough | built | 1 | `store`, `commands` | 1 of 1 |
 | [`history`](modules/history.md) | library | built | 2 | `store`, `commands` | 3 of 3 |
 | [`look-back`](modules/look-back.md) | walkthrough | approved | 2 | `history`, `commands` | 1 of 2 |
 
 ## Now
 
-`commands` look: the look over its design, which another slice's work affected (design, S).
+Nothing is ready. `tools/nisse/nisse status` says what each module waits for.
 
 ## Next
 
-`look-back` 2: counting over two days and reading the first one back (build, S), once that has landed.
+Nothing.
 
 ## Parked
 
-None.
+- `commands`: When a change cannot be written into the history, what should the person see?. It holds back `first-count`, `history`, `look-back`.
 
 ## The shelf
 

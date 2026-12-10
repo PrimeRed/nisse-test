@@ -1,6 +1,6 @@
 ---
 module: commands
-state: built
+state: parked
 approved: 2026-12-08
 kind: command
 phase: 1
@@ -121,6 +121,21 @@ Decided: `Try: add <name> [<n>], remove <name> [<n>], show, reset or day
   now: a shorter line, but `day` is found only in the docs
 - `Try: add <name> [<n>], remove <name> [<n>], show, reset or day
   <date>`: shorter, but it does not show how a date is written
+- Blocks the build: yes
+- Can be undone: yes
+- Decides: the owner
+
+### When a change cannot be written into the history, what should the person see?
+
+- Its message on the error stream, the count left as it was, and exit
+  code 1, as for a tally file that is refused; asking for a day whose
+  history cannot be read does the same (recommended): one rule for every
+  file Tally keeps, and a count is never kept without its time
+- The count kept and printed as usual, with a warning on the error
+  stream that its time was not remembered, and exit code 0: counting
+  never stops for the history, but that day is a line short
+- The count kept and printed, and the history passed over without a
+  word: the simplest, but a day can be wrong with nothing said
 - Blocks the build: yes
 - Can be undone: yes
 - Decides: the owner
