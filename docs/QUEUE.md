@@ -45,3 +45,7 @@ Each line names its module: `- <module>: <what is wrong>`.
   written in the digits 0 to 9 alone, so `+1`, `1_000` and ` 1` are not
   understood; `05` is five. One of more than 4300 digits, which Python
   will not read, is not understood either", to: everything `int` accepts
+- commands: history depends line still names commands, so adding history
+  to commands depends makes a loop, and a look slice may not add a
+  slice. This cost commands-look a second pass after review, 2.44
+  dollars, the dearest slice of the run.
