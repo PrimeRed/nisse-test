@@ -31,3 +31,11 @@ Each line names its module: `- <module>: <what is wrong>`.
   number.
 - commands: a tally file that cannot be opened at all (a folder, or
   no permission) ends in a Python traceback, not a line and exit 1.
+- commands: the owner would change a choice taken for review, "`<n>` is
+  written in the digits 0 to 9 alone, so `+1`, `1_000` and ` 1` are not
+  understood; `05` is five. One of more than 4300 digits, which Python
+  will not read, is not understood either", to: everything `int` accepts
+- history: the owner would change a choice taken for review, "A time
+  keeps the clock's offset from UTC, and a day is the date as that clock
+  read it", to: Times are kept in UTC, and shown converted to the
+  person's local time

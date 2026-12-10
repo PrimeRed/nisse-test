@@ -1,6 +1,7 @@
 ---
 module: history
-state: designed
+state: approved
+approved: 2026-12-10
 kind: library
 phase: 2
 order: 1
@@ -122,11 +123,11 @@ lines 1, 2, 3, 7 and 9; slice 3 covers lines 4, 5, 6 and 8.
 
 | Decision | Why | Considered |
 |---|---|---|
-| The caller gives the time; `history` reads no clock. Taken, for review | its tests can give any day without waiting for one, and only `commands` reads the world outside (RULES) | reading the clock inside `record` |
-| A time keeps the clock's offset from UTC, and a day is the date as that clock read it. Taken, for review | "Tuesday" is the person's Tuesday where they were, and a change never moves to another day later | times in UTC, with days in UTC |
-| A change is added at the end, and the file is never written whole again. Taken, for review | a count costs one short write however long the history grows | writing the whole history beside it and swapping, as `store` does |
-| A last line with no end of line that does not read as a change counts as never written, and `record` drops it; one that reads as a change is kept. Taken, for review | a write that stopped halfway leaves just such a line, and refusing it would shut the person out of every day they ever counted; a whole change is never thrown away | refusing the whole file; keeping the cut line and writing after it |
-| Any other line that is not a change is refused, never repaired. Taken, for review | as for the tally (`store`): a guess could drop the owner's changes without a word | skipping the lines that do not fit |
+| The caller gives the time; `history` reads no clock. Taken, and kept, as the owner answered on 10 December 2026 | its tests can give any day without waiting for one, and only `commands` reads the world outside (RULES) | reading the clock inside `record` |
+| A time keeps the clock's offset from UTC, and a day is the date as that clock read it. Taken, and to be changed, as the owner answered on 10 December 2026 | "Tuesday" is the person's Tuesday where they were, and a change never moves to another day later | times in UTC, with days in UTC |
+| A change is added at the end, and the file is never written whole again. Taken, and kept, as the owner answered on 10 December 2026 | a count costs one short write however long the history grows | writing the whole history beside it and swapping, as `store` does |
+| A last line with no end of line that does not read as a change counts as never written, and `record` drops it; one that reads as a change is kept. Taken, and kept, as the owner answered on 10 December 2026 | a write that stopped halfway leaves just such a line, and refusing it would shut the person out of every day they ever counted; a whole change is never thrown away | refusing the whole file; keeping the cut line and writing after it |
+| Any other line that is not a change is refused, never repaired. Taken, and kept, as the owner answered on 10 December 2026 | as for the tally (`store`): a guess could drop the owner's changes without a word | skipping the lines that do not fit |
 
 ## 6. Map
 
@@ -145,6 +146,10 @@ lines 1, 2, 3, 7 and 9; slice 3 covers lines 4, 5, 6 and 8.
 ## 7. Open questions
 
 ### Where should the changes be kept, and how should they look?
+
+Decided: In `tally.history` beside `tally.json`, one line per change, as
+  `{"at": "2026-12-08T09:14:03+01:00", "name": "coffee", "by": 1}`, by
+  the owner, 10 December 2026.
 - In `tally.history` beside `tally.json`, one line per change, as `{"at": "2026-12-08T09:14:03+01:00", "name": "coffee", "by": 1}` (recommended): the tally file stays as it is, every name fits on its line, and a person can read both files
 - In the same second file, with plain lines as `2026-12-08 09:14:03 +1 coffee`: easier to read, but a name with odd characters in it could break a line
 - Inside the tally file, beside the counts: one file for everything, but its form changes, `store` must change with it, and every tally written so far must be read in a new way
@@ -153,6 +158,8 @@ lines 1, 2, 3, 7 and 9; slice 3 covers lines 4, 5, 6 and 8.
 - Decides: the owner
 
 ### What should a day show for a `remove` that stopped at zero, and for a `reset`?
+
+Decided: What the counts lost, by the owner, 10 December 2026.
 - What the counts lost: `coffee -2` for `remove coffee 5` on a count of 2, and a line for each name a `reset` emptied (recommended): each line is a real change, so a day adds up
 - What was typed: `coffee -5`, and one line that says `reset`: as the person remembers it, but the lines no longer add up to the counts, and a change must then hold a line with no name or amount, so `Change` and the file's lines change too
 - Blocks the build: yes
@@ -160,6 +167,8 @@ lines 1, 2, 3, 7 and 9; slice 3 covers lines 4, 5, 6 and 8.
 - Decides: the owner
 
 ### What should a person type to see one day?
+
+Decided: `day 2026-12-08`, by the owner, 10 December 2026.
 - `day 2026-12-08` (recommended): one plain form, and never a doubt about which Tuesday
 - `day tuesday` for the last Tuesday, as well as a date: nearer the owner's words, and more to get wrong
 - `show 2026-12-08`: one command fewer to learn
@@ -168,6 +177,9 @@ lines 1, 2, 3, 7 and 9; slice 3 covers lines 4, 5, 6 and 8.
 - Decides: the owner, for `commands`, which reads what is typed
 
 ### How should each change of a day read?
+
+Decided: `09:14 coffee +1`, one line each, in the order they happened,
+  by the owner, 10 December 2026.
 - `09:14 coffee +1`, one line each, in the order they happened (recommended): the time, the name and what changed, and nothing more
 - `09:14:03 coffee +1`, to the second: exact, but busier to read
 - `9:14 am coffee +1`, on a 12-hour clock
@@ -176,6 +188,9 @@ lines 1, 2, 3, 7 and 9; slice 3 covers lines 4, 5, 6 and 8.
 - Decides: the owner, for `commands`, which prints
 
 ### What should a day with nothing in it say?
+
+Decided: `Nothing counted on 2026-12-08.`, by the owner, 10 December
+  2026.
 - `Nothing counted on 2026-12-08.` (recommended): the same words as an empty tally, with the day
 - `No changes on 2026-12-08.`
 - Blocks the build: no
