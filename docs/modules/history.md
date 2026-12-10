@@ -1,6 +1,6 @@
 ---
 module: history
-state: building
+state: built
 approved: 2026-12-10
 kind: library
 phase: 2
@@ -14,7 +14,7 @@ review: false
 slices:
   - {id: 1, kind: design, title: "the design of history", size: S, state: landed}
   - {id: 2, kind: build, title: "remember each change with its time", size: S, state: landed}
-  - {id: 3, kind: build, title: "show the changes of one day", size: S, state: todo}
+  - {id: 3, kind: build, title: "show the changes of one day", size: S, state: landed}
 ---
 
 # history: when each thing was counted
@@ -91,31 +91,31 @@ lines 1, 2, 3, 7 and 9; slice 3 covers lines 4, 5, 6 and 8.
 
 1. WHEN a change is recorded, the history file SHALL hold one more
    line, with its name, its amount, its day and time to the second,
-   and the clock's offset from UTC. A test:
+   and the clock's offset from UTC. Proved by
    `tests.test_history.Record`.
 2. WHEN a change is recorded, the changes recorded before it SHALL be
-   kept as they were. A test: `tests.test_history.Record`.
+   kept as they were. Proved by `tests.test_history.Record`.
 3. WHEN asked to record what is not a change, `record` SHALL raise
-   `HistoryError` and leave the file as it was. A test:
+   `HistoryError` and leave the file as it was. Proved by
    `tests.test_history.Record`.
 4. WHEN asked for one day, `on_day` SHALL give that day's changes as
    they were recorded, and no others, in the order they were
    recorded. A change belongs to the date its own clock read: one at
    23:59 to that day, one at 00:00 to the next, whatever its offset.
-   A test: `tests.test_history.OneDay`.
+   Proved by `tests.test_history.OneDay`.
 5. WHEN asked for a day with nothing in it, or when there is no
    history file, `on_day` SHALL give an empty list, so that
-   `commands` can say so plainly. A test: `tests.test_history.OneDay`.
+   `commands` can say so plainly. Proved by `tests.test_history.OneDay`.
 6. WHEN the history file holds a whole line that is not a change,
    `on_day` SHALL raise `HistoryError` naming the file and the line's
-   number. A test: `tests.test_history.NotAHistory`.
+   number. Proved by `tests.test_history.NotAHistory`.
 7. WHEN the history file ends in a line cut off halfway, `record`
    SHALL drop that line before it adds its own; WHEN its last line
    lacks an end of line but reads as a change, `record` SHALL keep it
-   and put its own on the next line. A test:
+   and put its own on the next line. Proved by
    `tests.test_history.CutOff`.
 8. WHEN the history file ends in a line cut off halfway, `on_day`
-   SHALL pass over it. A test: `tests.test_history.CutOff`.
+   SHALL pass over it. Proved by `tests.test_history.CutOff`.
 9. A person SHALL be able to open the history file and read their
    changes, one line each. By hand.
 
@@ -129,7 +129,8 @@ lines 1, 2, 3, 7 and 9; slice 3 covers lines 4, 5, 6 and 8.
 | A last line with no end of line that does not read as a change counts as never written, and `record` drops it; one that reads as a change is kept. Taken, and kept, as the owner answered on 10 December 2026 | a write that stopped halfway leaves just such a line, and refusing it would shut the person out of every day they ever counted; a whole change is never thrown away | refusing the whole file; keeping the cut line and writing after it |
 | Any other line that is not a change is refused, never repaired. Taken, and kept, as the owner answered on 10 December 2026 | as for the tally (`store`): a guess could drop the owner's changes without a word | skipping the lines that do not fit |
 | The history file is the tally file's path with its last extension made `.history`: `tally.json` keeps `tally.history`, `week.json` keeps `week.history`. A tally whose own name ends in `.history` is refused with `HistoryError`, since it would be its own history. Taken, for review | it is the owner's answer to open question 1 for `tally.json`, and the design's "found from the tally file's path" for any other name: each tally has its own history, beside it, with no second setting to keep in step | one `tally.history` per folder, whatever the tally is called |
-| A line reads as a change only when it holds exactly `at`, `name` and `by`, each as `record` would write it: a time with its offset, text, and a whole number other than zero. Taken, for review | the same test for what `record` refuses, what it drops at the end, and what `on_day` will refuse, so the three never disagree | reading any line that has the three keys |
+| A line reads as a change only when it holds exactly `at`, `name` and `by`, each as `record` would write it: a time with its offset, text, and a whole number other than zero. Taken, for review | the same test for what `record` refuses, what it drops at the end, and what `on_day` refuses or passes over, so they never disagree | reading any line that has the three keys |
+| `on_day` refuses a day that is not a `datetime.date`, a `datetime` among them, with `HistoryError`, and reads nothing. Taken, for review | a `datetime` is a kind of date in Python but never equal to one, so it would give an empty list without a word, as if nothing were counted | giving whatever the comparison gives |
 
 ## 6. Map
 
@@ -224,3 +225,17 @@ the history file is when the tally is not called `tally.json`, and
 what reads as a change (both under Decisions). `on_day` is slice 3's. The owner's
 wish to keep times in UTC, in [`../QUEUE.md`](../QUEUE.md), is not
 built: this slice keeps the offset, as the design still says.
+
+**Slice 3, show the changes of one day.** `on_day` in
+`tally/history.py`, for lines 4, 5, 6 and 8: it reads the history
+file line by line from the start and gives the changes whose own
+clock read the day asked, as they were recorded, offset and all.
+One test of what a line is serves `record` and `on_day` alike, so a
+line `record` would keep is one `on_day` reads, and a cut last line
+`record` would drop is one `on_day` passes over. A whole line that is
+not a change is refused even when it lies on another day, so a
+broken history is never half read. The build settled that a day must
+be a `datetime.date` (under Decisions), and `on_day`, like `record`,
+refuses a tally whose name ends in `.history`. Days are still the
+clock's own, as Acceptance line 4 says: the owner's wish to keep
+times in UTC, in [`../QUEUE.md`](../QUEUE.md), is not built.
