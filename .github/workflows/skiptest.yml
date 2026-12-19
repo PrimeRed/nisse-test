@@ -1,0 +1,11 @@
+name: skiptest
+on:
+  push:
+    branches: ['skiptest/**']
+  pull_request:
+    branches: [main]
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "${{ github.event_name }} ${{ github.sha }}"
